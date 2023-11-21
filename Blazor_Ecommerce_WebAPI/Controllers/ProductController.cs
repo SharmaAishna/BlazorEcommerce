@@ -5,14 +5,14 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Blazor_Ecommerce_WebAPI.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/[controller]/[action]")]
     [ApiController]
-    public class ProductController : ControllerBase
+    public class OrderController : ControllerBase
     {
-        private readonly IProductRepository _productRepository;
-        public ProductController(IProductRepository productRepository)
+        private readonly IOrderRepository _orderRepository;
+        public OrderController(IOrderRepository orderRepository)
         {
-            _productRepository = productRepository;
+            _orderRepository = orderRepository;
         }
 
         /// <summary>
@@ -23,19 +23,19 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            return Ok(await _productRepository.GetAll());
+            return Ok(await _orderRepository.GetAll());
         }
 
         /// <summary>
         /// Get By Id
         /// </summary>
-        /// <param name="ProductId"></param>
+        /// <param name="orderHeaderId"></param>
         /// <returns></returns>
 
-        [HttpGet("{productId}")]
-        public async Task<IActionResult> GetById(int? ProductId)
+        [HttpGet("{orderHeaderId}")]
+        public async Task<IActionResult> GetById(int? orderHeaderId)
         {
-            if (ProductId == null || ProductId == 0)
+            if (orderHeaderId == null || orderHeaderId == 0)
             {
                 return BadRequest(new ErrorModelDTO()
                 {
@@ -44,8 +44,8 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                 });
 
             }
-            var product =await _productRepository.GetById(ProductId.Value);
-            if (product == null)
+            var orderHeader =await _orderRepository.GetById(orderHeaderId.Value);
+            if (orderHeader == null)
             {
                 return BadRequest(new ErrorModelDTO()
                 {
@@ -53,7 +53,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                     StatusCode = StatusCodes.Status404NotFound
                 });
             }
-            return Ok(product);
+            return Ok(orderHeader);
         }
     }
 }

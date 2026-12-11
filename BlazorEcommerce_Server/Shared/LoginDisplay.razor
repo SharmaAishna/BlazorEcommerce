@@ -1,6 +1,6 @@
 ﻿<AuthorizeView>
     <Authorized>
-        Hello, @context.User.Identity.Name
+        <a href="Identity/Account/Manage" title="Change password and two-factor login">Hello, @context.User.Identity.Name</a>
         <a href="Identity/Account/Logout">Logout</a>
     </Authorized>
     <NotAuthorized>

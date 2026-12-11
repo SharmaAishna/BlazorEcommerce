@@ -2,7 +2,7 @@
 @inject IOrderRepository _orderRepository
 @inject IJSRuntime _jsRuntime
 @using BlazorEcommerce_Common;
-@attribute [Authorize]
+@attribute [Authorize(Roles = StaticDetails.Role_Admin)]
 @if (IsLoading)
 {
     <div class="text-center">

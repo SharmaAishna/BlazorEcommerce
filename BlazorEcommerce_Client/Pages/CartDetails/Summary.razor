@@ -5,6 +5,7 @@
 @inject IProductService _productService
 @inject IPaymentService _paymentService
 @inject IOrderService _orderService
+@inject NavigationManager _navigationManager
 @attribute [Authorize]
 
 @if (IsProcessing)
@@ -41,7 +42,6 @@ else
                         </div>
                         <div class="col-4 col-md-5 " style="text-align:right;">
                             <h4 class="text-warning font-weight-bold pt-2">
-                                EUR
                                 <span style="border-bottom:1px solid #ff6a00">
                                     @((prod.Count * prod.Price).ToString("c"))
                                 </span>
@@ -118,6 +118,11 @@ else
         IsProcessing = true;
 
         List<ShoppingCart> cart = await _localStorage.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart);
+        if (cart == null || !cart.Any())
+        {
+            _navigationManager.NavigateTo("/cart");
+            return;
+        }
         products = await _productService.GetAll();
 
         Order = new()
@@ -133,7 +138,13 @@ else
         foreach (var item in cart)
         {
             ProductDTO product = products.FirstOrDefault(prod => prod.Id == item.ProductId);
-            ProductPriceDTO productPrice = product.ProductPrices.FirstOrDefault(orderProd => orderProd.Id == item.ProductPriceId);
+            ProductPriceDTO productPrice = product?.ProductPrices.FirstOrDefault(orderProd => orderProd.Id == item.ProductPriceId);
+            if (productPrice == null)
+            {
+                //the basket page removes products that are no longer sold
+                _navigationManager.NavigateTo("/cart");
+                return;
+            }
 
             OrderDetailDTO orderDetailDTO = new()
                 {
@@ -180,6 +191,10 @@ else
         catch (Exception ex)
         {
             await _jsRuntime.ToastrError(ex.Message);
+        }
+        finally
+        {
+            IsProcessing = false;
         }
     }
 

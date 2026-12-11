@@ -19,7 +19,7 @@ namespace BlazorEcommerce_Client.Service
             var cart = await _localStorageService.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart);
 
             //if count is 0 or 1 then we remove the item.
-            for (int i = 0; i < cart.Count; i++)
+            for (int i = cart.Count - 1; i >= 0; i--)
             {
                 if (cart[i].ProductId == CartToDecrement.ProductId && cart[i].ProductPriceId == CartToDecrement.ProductPriceId)
                 {
@@ -35,7 +35,7 @@ namespace BlazorEcommerce_Client.Service
 
             }
             await _localStorageService.SetItemAsync(StaticDetails.ShoppingCart, cart);
-            OnChange.Invoke();
+            OnChange?.Invoke();
         }
 
 
@@ -65,7 +65,7 @@ namespace BlazorEcommerce_Client.Service
                 });
             }
             await _localStorageService.SetItemAsync(StaticDetails.ShoppingCart, cart);
-            OnChange.Invoke();
+            OnChange?.Invoke();
         }
     }
 }

@@ -10,6 +10,10 @@
                         <h3 class="col-12 text-success text-center py-2">
                             <strong>Sign In</strong>
                         </h3>
+                        @if (!string.IsNullOrEmpty(ReturnUrl))
+                        {
+                            <p class="text-center">Please sign in to continue. New here? Register first, it only takes a minute.</p>
+                        }
                         @if(ShowSignInErrors)
                         {
                             <p class="text-center text-danger">@Errors</p> 
@@ -23,8 +27,8 @@
                             <ValidationMessage For="(()=>signInRequestDTO.Password)"></ValidationMessage>
                         </div>
                         <div class="py-2">
-                            <button type="submit" class="btn btn-success btn-block"><i class="bi bi-person-bounding-box"></i> Sign in</button>
-                            <a href="/registration" class="btn btn-primary text-white m-2"><i class="bi bi-person-plus-fill"></i> Register as a new user</a>
+                            <button type="submit" disabled="@IsProcessing" class="btn btn-success btn-block"><i class="bi bi-person-bounding-box"></i> Sign in</button>
+                            <a href="@RegisterUrl" class="btn btn-primary text-white m-2"><i class="bi bi-person-plus-fill"></i> Register as a new user</a>
                         </div>
                     </div>
                 </div>

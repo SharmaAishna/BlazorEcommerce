@@ -1,4 +1,5 @@
-﻿using BlazorEcommerce_Client.Service.IService;
+﻿using BlazorEcommerce_Client.Helper;
+using BlazorEcommerce_Client.Service.IService;
 using EcommerceModel;
 using Newtonsoft.Json;
 using System.Text;
@@ -29,7 +30,7 @@ namespace BlazorEcommerce_Client.Service
                 var result = JsonConvert.DeserializeObject<OrderDTO>(responseResult);
                 return result;
             }
-            return new OrderDTO();
+            throw new Exception(ApiError.Message(response.StatusCode, responseResult));
         }
 
         public async Task<IEnumerable<OrderDTO>> GetAll(string? userId = null)
@@ -74,8 +75,7 @@ namespace BlazorEcommerce_Client.Service
                 var result = JsonConvert.DeserializeObject<OrderHeaderDTO>(responseResult);
                 return result;
             }
-            var errorModel=JsonConvert.DeserializeObject<ErrorModelDTO>(responseResult);
-            throw new Exception($"Error: {errorModel.ErrorMessage}");
+            throw new Exception(ApiError.Message(response.StatusCode, responseResult));
         }
     }
 }

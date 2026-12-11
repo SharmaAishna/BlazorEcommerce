@@ -12,6 +12,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
 {
     [Route("api/[controller]/[action]")]
     [ApiController]
+    [Authorize]
     public class OrderController : ControllerBase
     {
         private readonly IOrderRepository _orderRepository;
@@ -23,8 +24,15 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
 
         }
 
+        // The id of the signed-in customer, taken from the login token and never from the request
+        private string? CurrentUserId => User.FindFirst("Id")?.Value;
+
+        private bool CanSee(OrderHeaderDTO? orderHeader) =>
+            orderHeader != null && (User.IsInRole(StaticDetails.Role_Admin) ||
+                (CurrentUserId != null && orderHeader.UserId == CurrentUserId));
+
         /// <summary>
-        /// Get All
+        /// Get All: customers get their own orders, an admin gets every order
         /// </summary>
         /// <returns></returns>
 
@@ -32,7 +40,15 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
 
         public async Task<IActionResult> GetAll()
         {
-            return Ok(await _orderRepository.GetAll());
+            if (User.IsInRole(StaticDetails.Role_Admin))
+            {
+                return Ok(await _orderRepository.GetAll());
+            }
+            if (CurrentUserId == null)
+            {
+                return Forbid();
+            }
+            return Ok(await _orderRepository.GetAll(CurrentUserId));
         }
 
         /// <summary>
@@ -54,9 +70,10 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
 
             }
             var orderHeader = await _orderRepository.GetById(orderHeaderId.Value);
-            if (orderHeader == null)
+            // Same answer for "not found" and "not yours", so order numbers cannot be guessed
+            if (!CanSee(orderHeader?.OrderHeader))
             {
-                return BadRequest(new ErrorModelDTO()
+                return NotFound(new ErrorModelDTO()
                 {
                     ErrorMessage = "Invalid Id",
                     StatusCode = StatusCodes.Status404NotFound
@@ -69,7 +86,16 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
         [ActionName("Create")]
         public async Task<IActionResult> Create([FromBody] StripePaymentDTO paymentDTO)
         {
-            paymentDTO.Order.OrderHeader.OrderDate = DateTime.Now;
+            if (CurrentUserId == null)
+            {
+                return Forbid();
+            }
+            var orderHeader = paymentDTO.Order.OrderHeader;
+            orderHeader.Id = 0;
+            orderHeader.UserId = CurrentUserId;
+            orderHeader.Status = StaticDetails.Status_Pending;
+            orderHeader.PaymentInternId = null;
+            orderHeader.OrderDate = DateTime.Now;
             var result = await _orderRepository.Create(paymentDTO.Order);
             return Ok(result);
         }
@@ -78,11 +104,21 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
         [ActionName("paymentsuccessful")]
         public async Task<IActionResult> PaymentSuccessful([FromBody] OrderHeaderDTO orderHeaderDTO)
         {
+            var order = await _orderRepository.GetById(orderHeaderDTO.Id);
+            if (!CanSee(order?.OrderHeader) || string.IsNullOrEmpty(order!.OrderHeader.SessionId))
+            {
+                return NotFound(new ErrorModelDTO()
+                {
+                    ErrorMessage = "Invalid Id",
+                    StatusCode = StatusCodes.Status404NotFound
+                });
+            }
             var service = new SessionService();
-            var sessionDetails = service.Get(orderHeaderDTO.SessionId);
+            // Use the payment session saved with the order, not the one sent by the browser
+            var sessionDetails = service.Get(order.OrderHeader.SessionId);
             if (sessionDetails.PaymentStatus == "paid")
             {
-                var result = await _orderRepository.MarkPaymentSuccessful(orderHeaderDTO.Id,
+                var result = await _orderRepository.MarkPaymentSuccessful(order.OrderHeader.Id,
                     sessionDetails.PaymentIntentId);
                 //await _emailSender.SendEmailAsync(orderHeaderDTO.Email,
                 //    "Order Confirmation",

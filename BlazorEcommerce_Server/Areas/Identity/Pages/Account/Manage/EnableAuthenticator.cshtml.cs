@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using QRCoder;
 
 namespace BlazorEcommerce_Server.Areas.Identity.Pages.Account.Manage
 {
@@ -175,12 +176,22 @@ namespace BlazorEcommerce_Server.Areas.Identity.Pages.Account.Manage
             return result.ToString().ToLowerInvariant();
         }
 
+        /// <summary>
+        ///     The QR code as an image, made on the server so the secret key is not sent to another website.
+        /// </summary>
+        public string QrCodeImage()
+        {
+            using var generator = new QRCodeGenerator();
+            using var data = generator.CreateQrCode(AuthenticatorUri, QRCodeGenerator.ECCLevel.Q);
+            return "data:image/png;base64," + Convert.ToBase64String(new PngByteQRCode(data).GetGraphic(6));
+        }
+
         private string GenerateQrCodeUri(string email, string unformattedKey)
         {
             return string.Format(
                 CultureInfo.InvariantCulture,
                 AuthenticatorUriFormat,
-                _urlEncoder.Encode("Microsoft.AspNetCore.Identity.UI"),
+                _urlEncoder.Encode("Viva Clothing Admin"),
                 _urlEncoder.Encode(email),
                 unformattedKey);
         }

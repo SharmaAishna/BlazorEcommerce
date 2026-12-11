@@ -44,7 +44,11 @@ var apiSettingsSection = builder.Configuration.GetSection("APISettings");
 builder.Services.Configure<APISettings>(apiSettingsSection);
 
 var apiSettings = apiSettingsSection.Get<APISettings>();
-var key = Encoding.ASCII.GetBytes(apiSettings.SecretKey);
+if (string.IsNullOrWhiteSpace(apiSettings?.SecretKey) || apiSettings.SecretKey.Length < 32)
+{
+    throw new InvalidOperationException("Set APISettings:SecretKey to a random text of 32 or more characters. See 'Private settings' in README.md.");
+}
+var key = Encoding.UTF8.GetBytes(apiSettings.SecretKey);
 
 builder.Services.AddAuthentication(opt =>
 {

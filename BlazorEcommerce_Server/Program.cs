@@ -12,9 +12,13 @@ using Microsoft.AspNetCore.Identity;
 using Stripe;
 
 
-Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense("Ngo9BigBOggjHTQxAR8/V1NAaF1cXmhNYVFpR2Nbe051flZBalhSVBYiSV9jS3pTdUVnWX1cc3dQRWNcWA==");
-
 var builder = WebApplication.CreateBuilder(args);
+
+var syncfusionLicenseKey = builder.Configuration["Syncfusion:LicenseKey"];
+if (!string.IsNullOrWhiteSpace(syncfusionLicenseKey))
+{
+    Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(syncfusionLicenseKey);
+}
 
 // Add services to the container.
 builder.Services.AddRazorPages();

@@ -16,7 +16,6 @@ Passwords and keys are never kept in this repository. Set them on your own compu
 | `APISettings:SecretKey` | API | Random text of 32 or more characters that signs customer logins |
 | `Stripe:ApiKey` | Admin app, API | Stripe secret key |
 | `AdminUser:Email` and `AdminUser:Password` | Admin app | First admin account. Only used when the database has no admin yet |
-| `Syncfusion:LicenseKey` | Admin app | Syncfusion licence key |
 | `Email:UserName` and `Email:Password` | API | Mail account. Only needed if email sending is switched on |
 
 Example, from the `Blazor_Ecommerce_WebAPI` folder:

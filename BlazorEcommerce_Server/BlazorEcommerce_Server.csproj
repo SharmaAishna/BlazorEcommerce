@@ -24,9 +24,6 @@
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.3" />
     <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="Radzen.Blazor" Version="8.7.6" />
-    <PackageReference Include="Syncfusion.Blazor.Grid" Version="24.2.9" />
-    <PackageReference Include="Syncfusion.Blazor.RichTextEditor" Version="24.2.9" />
-    <PackageReference Include="Syncfusion.Blazor.Themes" Version="24.2.9" />
   </ItemGroup>
 
   <ItemGroup>

@@ -33,7 +33,18 @@
                 </div>
                 <div class="form-group">
                     <label>Description</label>
-                    <SfRichTextEditor @bind-Value="product.Description"></SfRichTextEditor>
+                    <RadzenHtmlEditor @bind-Value="product.Description" style="height: 250px;">
+                        <RadzenHtmlEditorUndo />
+                        <RadzenHtmlEditorRedo />
+                        <RadzenHtmlEditorSeparator />
+                        <RadzenHtmlEditorBold />
+                        <RadzenHtmlEditorItalic />
+                        <RadzenHtmlEditorUnderline />
+                        <RadzenHtmlEditorSeparator />
+                        <RadzenHtmlEditorUnorderedList />
+                        <RadzenHtmlEditorOrderedList />
+                        <RadzenHtmlEditorRemoveFormat />
+                    </RadzenHtmlEditor>
                     <ValidationMessage For="()=>product.Description" />
                 </div>
                 <div class="row pt-3">
@@ -62,12 +73,16 @@
 
                     </div>
                     <div class=" form-group pt-4 col-6">
-                        <InputFile OnChange="HandleImageUpload"></InputFile>
+                        <InputFile OnChange="HandleImageUpload" accept=".jpg,.jpeg,.png" disabled="@IsUploading"></InputFile>
+                        @if (IsUploading)
+                        {
+                            <p>Uploading picture...</p>
+                        }
                     </div>
                 </div>
 
                 <div class="form-group py-2">
-                    <button class="btn btn-primary">@Title</button>
+                    <button class="btn btn-primary" disabled="@IsUploading">@Title</button>
                     <NavLink href="/ProductList" class="btn btn-secondary">Back to Index</NavLink>
                 </div>
 
@@ -92,6 +107,7 @@
     private string Title { get; set; } = "Create";
 
     public bool IsLoading { get; set; }
+    private bool IsUploading { get; set; }
     public string OldImageUrl { get; set; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -130,7 +146,7 @@
         else
         {
             //update
-            if (OldImageUrl != product.ImageUrl)
+            if (OldImageUrl != product.ImageUrl && !OldImageUrl.Contains("default.png"))
             {
                 _fileUpload.DeleteFile(OldImageUrl);
             }
@@ -142,7 +158,7 @@
 
     private async Task HandleImageUpload(InputFileChangeEventArgs e)
     {
-        IsLoading = true;
+        IsUploading = true;
         try
         {
             if (e.GetMultipleFiles().Count > 0)
@@ -163,11 +179,14 @@
                     }
                 }
             }
-            IsLoading = false;
         }
         catch (Exception ex)
         {
             await _jsRuntime.ToastrError(ex.Message);
+        }
+        finally
+        {
+            IsUploading = false;
         }
     }
 

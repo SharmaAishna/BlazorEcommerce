@@ -88,6 +88,34 @@ namespace BlazorEcommerce_Business.Repository
 
         }
 
+        public async Task<bool> UseDatabasePrices(OrderDTO orderDTO)
+        {
+            if (orderDTO?.OrderHeader == null || orderDTO.OrderDetails == null || orderDTO.OrderDetails.Count == 0)
+            {
+                return false;
+            }
+            double total = 0;
+            foreach (var item in orderDTO.OrderDetails)
+            {
+                var price = await _db.ProductPrices.Include(p => p.Product)
+                    .FirstOrDefaultAsync(p => p.ProductId == item.ProductId && p.Size == item.Size);
+                if (price?.Product == null || price.Price is not double unitPrice || unitPrice <= 0 || item.Count < 1)
+                {
+                    return false;
+                }
+                item.Price = unitPrice;
+                item.ProductName = price.Product.Name;
+                total += unitPrice * item.Count;
+            }
+            orderDTO.OrderHeader.OrderTotal = Math.Round(total, 2);
+            return true;
+        }
+
+        public async Task<bool> IsSessionUsed(string sessionId)
+        {
+            return await _db.OrderHeaders.AnyAsync(o => o.SessionId == sessionId);
+        }
+
         public async Task<int> DeleteById(int id)
         {
             var objHeader = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == id);

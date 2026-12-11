@@ -78,7 +78,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
             {
                 return BadRequest();
             }
-            var result = await _signInManager.PasswordSignInAsync(signInRequestDTO.UserName, signInRequestDTO.Password, false, false);
+            var result = await _signInManager.PasswordSignInAsync(signInRequestDTO.UserName, signInRequestDTO.Password, false, lockoutOnFailure: true);
             if (result.Succeeded)
             {
                 var user = await _userManager.FindByNameAsync(signInRequestDTO.UserName);

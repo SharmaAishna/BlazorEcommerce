@@ -104,8 +104,19 @@ namespace BlazorEcommerce_Business.Repository
         public async Task<IEnumerable<OrderDTO>> GetAll(string? userId = null, string? status = null)
         {
             List<Order> OrderFromDb = new List<Order>();
-            IEnumerable<OrderHeader> orderHeaderList = _db.OrderHeaders;
-            IEnumerable<OrderDetail> orderDetailList = _db.OrderDetails;
+            IQueryable<OrderHeader> orderHeaders = _db.OrderHeaders;
+            if (userId != null)
+            {
+                orderHeaders = orderHeaders.Where(u => u.UserId == userId);
+            }
+            if (status != null)
+            {
+                orderHeaders = orderHeaders.Where(u => u.Status == status);
+            }
+            List<OrderHeader> orderHeaderList = await orderHeaders.ToListAsync();
+            List<OrderDetail> orderDetailList = await _db.OrderDetails
+                .Where(u => orderHeaders.Select(h => h.Id).Contains(u.OrderHeaderId))
+                .ToListAsync();
             foreach (OrderHeader header in orderHeaderList)
             {
                 Order order = new()
@@ -116,7 +127,6 @@ namespace BlazorEcommerce_Business.Repository
                 OrderFromDb.Add(order);
             }
 
-            //do some Filtering #TODO
             return _mapper.Map<IEnumerable<Order>, IEnumerable<OrderDTO>>(OrderFromDb);
         }
 

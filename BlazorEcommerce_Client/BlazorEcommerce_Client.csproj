@@ -32,4 +32,9 @@
 		<ProjectReference Include="..\EcommerceModel\EcommerceModel.csproj" />
 	</ItemGroup>
 
+	<!-- Azure hosting settings: the standard file plus a rule that makes browsers look for updates -->
+	<Target Name="UseHostingWebConfig" AfterTargets="Publish">
+		<Copy SourceFiles="hosting.web.config" DestinationFiles="$(PublishDir)web.config" />
+	</Target>
+
 </Project>

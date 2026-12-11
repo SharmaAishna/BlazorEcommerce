@@ -91,6 +91,15 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                 return Forbid();
             }
             var orderHeader = paymentDTO.Order.OrderHeader;
+            if (!await _orderRepository.UseDatabasePrices(paymentDTO.Order) ||
+                string.IsNullOrEmpty(orderHeader.SessionId) || await _orderRepository.IsSessionUsed(orderHeader.SessionId))
+            {
+                return BadRequest(new ErrorModelDTO()
+                {
+                    ErrorMessage = "Your order could not be saved. Please check your basket and try again.",
+                    StatusCode = StatusCodes.Status400BadRequest
+                });
+            }
             orderHeader.Id = 0;
             orderHeader.UserId = CurrentUserId;
             orderHeader.Status = StaticDetails.Status_Pending;
@@ -116,7 +125,9 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
             var service = new SessionService();
             // Use the payment session saved with the order, not the one sent by the browser
             var sessionDetails = service.Get(order.OrderHeader.SessionId);
-            if (sessionDetails.PaymentStatus == "paid")
+            // The amount paid must match the order
+            if (sessionDetails.PaymentStatus == "paid" &&
+                sessionDetails.AmountTotal == (long)Math.Round(order.OrderHeader.OrderTotal * 100))
             {
                 var result = await _orderRepository.MarkPaymentSuccessful(order.OrderHeader.Id,
                     sessionDetails.PaymentIntentId);

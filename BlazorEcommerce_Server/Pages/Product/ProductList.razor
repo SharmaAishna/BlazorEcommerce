@@ -56,7 +56,9 @@
                             <td>
                                 <input type="checkbox" disabled checked="@prod.CustomerFavorite">
                             </td>
-                            @prod.Category.Name
+                            <td>
+                                @prod.Category.Name
+                            </td>
                             <td>
                                 <NavLink href="@($"/product/edit/{prod.Id}")" class="btn btn-primary ">Edit</NavLink>
                                 <NavLink href="@($"/ProductPrice/{prod.Id}")" class="btn btn-success ">Price</NavLink>

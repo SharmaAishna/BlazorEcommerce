@@ -114,16 +114,20 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                     }
                 });
             }
-            else
+            var errorMessage = "The email or password is not correct.";
+            if (result.IsLockedOut)
             {
-                return Unauthorized(new SignInResponseDTO()
-                {
-                    IsAuthSuccessful = false,
-                    ErrorMessage = "Invalid Authentication"
-                });
-
+                errorMessage = "Too many wrong passwords. Please try again in five minutes.";
             }
-        return StatusCode(201);
+            else if (result.RequiresTwoFactor)
+            {
+                errorMessage = "This account uses two-factor login, which the shop does not support. Please use a customer account.";
+            }
+            return Unauthorized(new SignInResponseDTO()
+            {
+                IsAuthSuccessful = false,
+                ErrorMessage = errorMessage
+            });
         }
         private SigningCredentials GetSigningCredentials()
         {

@@ -39,7 +39,7 @@ namespace BlazorEcommerce_Client.Service
             }
             else
             {
-                return result;
+                return result ?? new SignInResponseDTO() { ErrorMessage = "Sign in failed. Please try again." };
             }
         }
 
@@ -63,7 +63,7 @@ namespace BlazorEcommerce_Client.Service
             }
             else
             {
-                return new SignUpResponseDTO { IsRegisterationSuccessful =false , Errors=result.Errors};
+                return new SignUpResponseDTO { IsRegisterationSuccessful =false , Errors = result?.Errors ?? new[] { "Registration failed. Please check the form and try again." } };
             }
         }
     }

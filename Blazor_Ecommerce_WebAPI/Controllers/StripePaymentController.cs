@@ -1,6 +1,7 @@
 ﻿using EcommerceModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Stripe;
 using Stripe.Checkout;
 
 
@@ -20,6 +21,14 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
         [Authorize]
         public async Task<IActionResult> Create([FromBody] StripePaymentDTO stripePaymentDTO)
         {
+            //No real key yet, only the <StripeKey> placeholder
+            if (StripeConfiguration.ApiKey?.StartsWith("sk_") != true && StripeConfiguration.ApiKey?.StartsWith("rk_") != true)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new ErrorModelDTO()
+                {
+                    ErrorMessage = "This is a demo shop, so online payment is switched off. Your order was not placed."
+                });
+            }
             try
             {
                 var domain = _configuration.GetValue<string>("Client_Url");

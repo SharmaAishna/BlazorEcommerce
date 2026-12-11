@@ -11,6 +11,9 @@ namespace BlazorEcommerce_Client.Pages.Authentication
         public bool ShowRegistrationErrors { get; set; }
         public IEnumerable<string> Errors { get; set; }
         
+        [SupplyParameterFromQuery(Name = "returnUrl")]
+        public string? ReturnUrl { get; set; }
+
         [Inject]
         public IAuthenticationService _authService { get; set; }
 
@@ -25,7 +28,9 @@ namespace BlazorEcommerce_Client.Pages.Authentication
             if (result.IsRegisterationSuccessful)
             {
                 //Registeration is successful
-                _navigationManager.NavigateTo("/login");
+                _navigationManager.NavigateTo(string.IsNullOrEmpty(ReturnUrl)
+                    ? "/login"
+                    : $"/login?returnUrl={Uri.EscapeDataString(ReturnUrl)}");
 
             }
             else

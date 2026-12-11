@@ -1,9 +1,7 @@
 ﻿@page "/cart"
-@using Microsoft.AspNetCore.Authorization
 @inject ILocalStorageService _LocalStorage
 @inject IProductService _productService
 @inject ICartService _cartService
-@attribute [Authorize]
 @if (IsProcessing)
 {
     <div style="position:fixed;top:50%;left:50%;margin-top:-50px;margin-left:-100px;">
@@ -14,8 +12,9 @@ else
 {
     @if (!shoppingCart.Any())
     {
-        <div>
-            <h3 class="justify-content-center ">Your Shopping cart is empty.</h3>
+        <div class="text-center mt-5">
+            <h3>Your Shopping cart is empty.</h3>
+            <a href="/" class="btn btn-success mt-3">Continue Shopping</a>
         </div>
     }
     else
@@ -92,7 +91,7 @@ else
                 </div>
                 <div class="card-footer">
                     <div class="col-12  col-md-3 offset-md-9">
-                        <a href="/summary" class="btn btn-secondary form-control">Summary</a>
+                        <a href="/summary" class="btn btn-secondary form-control">Checkout</a>
                     </div>
                 </div>
             </div>
@@ -111,7 +110,6 @@ else
     protected override async Task OnInitializedAsync()
     {
         IsProcessing = true;
-        shoppingCart = await _LocalStorage.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart);
         products = await _productService.GetAll();
         await LoadCart();
         IsProcessing = false;
@@ -121,13 +119,20 @@ else
     private async Task LoadCart()
     {
         OrderTotal = 0;
-        shoppingCart = await _LocalStorage.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart);
-        foreach (var cart in shoppingCart)
+        var savedCart = await _LocalStorage.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart) ?? new();
+        foreach (var cart in savedCart)
         {
             cart.Product = products.FirstOrDefault(u => u.Id == cart.ProductId);
-            cart.ProductPrice = cart.Product.ProductPrices.FirstOrDefault(u => u.Id == cart.ProductPriceId);
+            cart.ProductPrice = cart.Product?.ProductPrices.FirstOrDefault(u => u.Id == cart.ProductPriceId);
+            if (cart.ProductPrice == null)
+            {
+                //the shop no longer sells this product or size, so take it out of the basket
+                await _cartService.DecrementCart(new() { ProductId = cart.ProductId, ProductPriceId = cart.ProductPriceId, Count = 0 });
+                continue;
+            }
             OrderTotal += (cart.ProductPrice.Price * cart.Count);
         }
+        shoppingCart = savedCart.Where(u => u.ProductPrice != null).ToList();
     }
     private async Task Increment(int ProductId, int ProductPriceId, int Count)
     {

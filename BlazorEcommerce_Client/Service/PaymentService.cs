@@ -1,4 +1,5 @@
-﻿using BlazorEcommerce_Client.Service.IService;
+﻿using BlazorEcommerce_Client.Helper;
+using BlazorEcommerce_Client.Service.IService;
 using EcommerceModel;
 using Newtonsoft.Json;
 using System.Text;
@@ -29,10 +30,7 @@ namespace BlazorEcommerce_Client.Service
                 }
                 else
                 {
-                    var errorModel = JsonConvert.DeserializeObject<ErrorModelDTO>(responseResult);
-                    throw new HttpRequestException($"HTTP request failed with status code {response.StatusCode}. Error: {errorModel.ErrorMessage}");
-
-                   // throw new Exception(errorModel.ErrorMessage);
+                    throw new Exception(ApiError.Message(response.StatusCode, responseResult));
                 }
             }
             catch (Exception ex)

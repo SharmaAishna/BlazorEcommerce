@@ -2,12 +2,15 @@
 @inject IProductRepository _productRepository
 @inject IProductPriceRepository _productPriceRepository
 @attribute [Authorize(Roles = StaticDetails.Role_Admin)]
+@inject IJSRuntime _jsRuntime
+
+<_DeleteComponent IsParentComponentProcessing="IsLoading" ConfirmationChanged="ConfirmDelete"></_DeleteComponent>
 
 <h3 class="card-title text-primary mb-3 ml-3">Product Price Management</h3>
 @if (IsLoading)
 {
     <div class="text-center">
-        <img src="~/images/loading.gif">
+        <img src="/images/loading.gif" alt="Loading" />
     </div>
 }
 else
@@ -25,42 +28,63 @@ else
             </div>
         </div>
     </div>
-    <SfGrid @ref="productPriceGrid" DataSource="@productPrices" AllowPaging="true" AllowFiltering="true" AllowSorting="true"
-            Toolbar="@(new List<string>{"Add","Edit","Update","Delete","Cancel"})">
+    <EditForm Model="priceForm" OnValidSubmit="SavePrice" class="row g-3 align-items-start mb-4">
+        <DataAnnotationsValidator />
+        <div class="col-sm-4">
+            <label for="size" class="form-label">Size</label>
+            <InputSelect id="size" @bind-Value="priceForm.Size" class="form-select">
+                <option value="">--Select Size--</option>
+                @foreach (var size in SizeList)
+                {
+                    <option value="@size">@size</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="()=>priceForm.Size" />
+        </div>
+        <div class="col-sm-4">
+            <label for="price" class="form-label">Price (£)</label>
+            <InputNumber id="price" @bind-Value="priceForm.Price" class="form-control" step="0.01" min="1" />
+            <ValidationMessage For="()=>priceForm.Price" />
+        </div>
+        <div class="col-sm-4 d-flex gap-2 pt-sm-4 mt-sm-4">
+            <button type="submit" class="btn btn-primary">@(priceForm.Id == 0 ? "Add Price" : "Save Price")</button>
+            @if (priceForm.Id != 0)
+            {
+                <button type="button" class="btn btn-secondary" @onclick="ClearForm">Cancel</button>
+            }
+        </div>
+    </EditForm>
 
-        <GridEditSettings AllowAdding="true" ShowDeleteConfirmDialog="true" AllowDeleting="true"></GridEditSettings>
-
-        <GridEvents OnActionBegin="ActionHandler" TValue="ProductPriceDTO"></GridEvents>
-        <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Menu"></GridFilterSettings>
-        <GridSortSettings AllowUnsort="false">
-            <GridSortColumns>
-                <GridSortColumn Field="Price" Direction="SortDirection.Ascending"></GridSortColumn>
-            </GridSortColumns>
-        </GridSortSettings>
-
-        <GridPageSettings PageSize="5" PageCount="5" PageSizes="true"></GridPageSettings>
-        <GridColumns>
-            <GridColumn IsPrimaryKey="true" AllowAdding="false" Field=@nameof(ProductPriceDTO.Id) HeaderText="Id" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center"></GridColumn>
-            <GridColumn Field=@nameof(ProductPriceDTO.Size) HeaderText="Size" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
-                <EditTemplate>
-                    <Syncfusion.Blazor.DropDowns.SfDropDownList DataSource="SizeList" TItem="string" TValue="string"
-                                                                @bind-Value="((context as ProductPriceDTO).Size)">
-
-                    </Syncfusion.Blazor.DropDowns.SfDropDownList>
-                </EditTemplate>
-            </GridColumn>
-            <GridColumn Field=@nameof(ProductPriceDTO.Price) HeaderText="Price" Format="C2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center"></GridColumn>
-
-            <GridColumn HeaderText="Manage Records" Width="150">
-                <GridCommandColumns>
-                    <GridCommandColumn Type="CommandButtonType.Edit" ButtonOption="@(new CommandButtonOptions(){ IconCss= "e-icons e-edit", CssClass="e-flat"})"></GridCommandColumn>
-                    <GridCommandColumn Type="CommandButtonType.Delete" ButtonOption="@(new CommandButtonOptions(){ IconCss= "e-icons e-delete", CssClass="e-flat"})"></GridCommandColumn>
-                    <GridCommandColumn Type="CommandButtonType.Save" ButtonOption="@(new CommandButtonOptions(){ IconCss= "e-icons e-update", CssClass="e-flat"})"></GridCommandColumn>
-                    <GridCommandColumn Type="CommandButtonType.Cancel" ButtonOption="@(new CommandButtonOptions(){ IconCss= "e-icons e-cancel-icon", CssClass="e-flat"})"></GridCommandColumn>
-                </GridCommandColumns>
-            </GridColumn>
-        </GridColumns>
-    </SfGrid>
+    @if (productPrices.Any())
+    {
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>Size</th>
+                    <th>Price</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in productPrices.OrderBy(p => p.Price))
+                {
+                    <tr @key="item.Id">
+                        <td>@item.Size</td>
+                        <td>£@item.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</td>
+                        <td>
+                            <button type="button" class="btn btn-primary" @onclick="()=>EditPrice(item)">Edit</button>
+                            <button type="button" class="btn btn-danger" @onclick="()=>AskToDelete(item.Id)">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p>This product has no prices yet. Add a size and price above.</p>
+    }
+    <a href="/ProductList" class="btn btn-secondary">Back to Products</a>
 }
 @code {
     [Parameter]
@@ -68,7 +92,8 @@ else
     private ProductDTO Product { get; set; } = new();
     private IEnumerable<ProductPriceDTO> productPrices { get; set; } = new List<ProductPriceDTO>();
     private bool IsLoading { get; set; } = true;
-    public SfGrid<ProductPriceDTO> productPriceGrid;
+    private ProductPriceDTO priceForm { get; set; } = new();
+    private int deleteId;
 
     IEnumerable<string> SizeList = new List<String>()
     {
@@ -87,29 +112,47 @@ else
         }
     }
 
-    public async void ActionHandler(ActionEventArgs<ProductPriceDTO> args)
+    private async Task SavePrice()
     {
-        if (args.RequestType.Equals(Syncfusion.Blazor.Grids.Action.Save))
+        priceForm.ProductId = Id;
+        if (priceForm.Id == 0)
         {
-            args.Data.ProductId = Id;
-            if (args.Action == "Add")
-            {
-                await _productPriceRepository.Create(args.Data);
-                productPrices = await _productPriceRepository.GetAll(Id);
-                await productPriceGrid.Refresh();
-
-            }
-            if (args.Action == "Edit")
-            {
-                await _productPriceRepository.Update(args.Data);
-
-            }
+            await _productPriceRepository.Create(priceForm);
         }
-        if (args.RequestType.Equals(Syncfusion.Blazor.Grids.Action.Delete))
+        else
         {
-            await _productPriceRepository.DeleteById(args.Data.Id);
-            await productPriceGrid.Refresh();
+            await _productPriceRepository.Update(priceForm);
         }
+        ClearForm();
+        productPrices = await _productPriceRepository.GetAll(Id);
+        await _jsRuntime.ToastrSuccess("Price saved successfully.");
+    }
 
+    // Edit a copy, so the table does not change until the price is saved
+    private void EditPrice(ProductPriceDTO item) =>
+        priceForm = new() { Id = item.Id, ProductId = item.ProductId, Size = item.Size, Price = item.Price };
+
+    private void ClearForm() => priceForm = new();
+
+    private async Task AskToDelete(int id)
+    {
+        deleteId = id;
+        await _jsRuntime.InvokeVoidAsync("ShowDeleteConfirmationModal");
+    }
+
+    private async Task ConfirmDelete(bool isConfirmed)
+    {
+        if (isConfirmed && deleteId != 0)
+        {
+            await _productPriceRepository.DeleteById(deleteId);
+            if (priceForm.Id == deleteId)
+            {
+                ClearForm();
+            }
+            productPrices = await _productPriceRepository.GetAll(Id);
+            await _jsRuntime.InvokeVoidAsync("HideDeleteConfirmationModal");
+            await _jsRuntime.ToastrSuccess("Price deleted successfully.");
+        }
+        deleteId = 0;
     }
 }

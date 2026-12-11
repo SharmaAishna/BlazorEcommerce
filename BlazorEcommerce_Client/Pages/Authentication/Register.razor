@@ -36,17 +36,17 @@
                         </div>
                         <div class="form-row py-2">
                             <div class="col">
-                                <InputText @bind-Value="signUpRequestDTO.Password" id="password" placeholder="Password..." class="form-control" />
+                                <InputText @bind-Value="signUpRequestDTO.Password" type="password" id="password" placeholder="Password..." class="form-control" />
                                 <ValidationMessage For="(()=>signUpRequestDTO.Password)" />
                             </div>
                             <div class="col py-2">
-                                <InputText @bind-Value="signUpRequestDTO.ConfirmPassword" id="confirm" class="form-control" placeholder="Confirm Password..." />
+                                <InputText @bind-Value="signUpRequestDTO.ConfirmPassword" type="password" id="confirm" class="form-control" placeholder="Confirm Password..." />
                                 <ValidationMessage For="(()=>signUpRequestDTO.ConfirmPassword)" />
                             </div>
                         </div>
                         <hr style="background-color:aliceblue" />
                         <div class="py-2">
-                            <button type="submit" class="btn btn-success btn-block"><i class="bi bi-person-plus-fill"></i> Register</button>
+                            <button type="submit" disabled="@IsProcessing" class="btn btn-success btn-block"><i class="bi bi-person-plus-fill"></i> Register</button>
                         </div>
                     </div>
                 </div>

@@ -21,8 +21,9 @@ namespace BlazorEcommerce_Client.Service
         public override async Task<AuthenticationState> GetAuthenticationStateAsync()
         {
             var token = await _LocalStorageService.GetItemAsync<string>(StaticDetails.Local_Token);
-            if (token == null)
+            if (token == null || JwtParser.IsExpired(token))
             {
+                _httpClient.DefaultRequestHeaders.Authorization = null;
                 return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
             }
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("bearer", token);

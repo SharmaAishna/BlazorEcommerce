@@ -4,7 +4,7 @@ It is a Clothing e-commerce website.
 
 # Prerequisites
 
-You need to install a Visual Studio Latest version 2022.  This project is built on .Net 8.0
+You need to install Visual Studio 2026, or the .NET 10 SDK with any editor. This project is built on .NET 10.
 # Default Username and Password for Admin
 - Username admin@live.com
 - Password Test@123

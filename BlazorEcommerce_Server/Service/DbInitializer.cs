@@ -11,10 +11,16 @@ namespace BlazorEcommerce_Server.Service
         private readonly UserManager<IdentityUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly ApplicationDbContext _db;
+        private readonly IConfiguration _configuration;
+        private readonly ILogger<DbInitializer> _logger;
         public DbInitializer(UserManager<IdentityUser> userManager,
             RoleManager<IdentityRole> roleManager,
-            ApplicationDbContext db)
+            ApplicationDbContext db,
+            IConfiguration configuration,
+            ILogger<DbInitializer> logger)
         {
+            _configuration = configuration;
+            _logger = logger;
             _db = db;
             _roleManager = roleManager;
             _userManager = userManager;
@@ -28,31 +34,52 @@ namespace BlazorEcommerce_Server.Service
                 {
                     _db.Database.Migrate();
                 }
-                if (!_roleManager.RoleExistsAsync(StaticDetails.Role_Admin).GetAwaiter().GetResult())
-                {
-                    _roleManager.CreateAsync(new IdentityRole(StaticDetails.Role_Admin)).GetAwaiter().GetResult();
-                    _roleManager.CreateAsync(new IdentityRole(StaticDetails.Role_Customer)).GetAwaiter().GetResult();
-                }
-                else
-                {
-                   
-                    return;
-                }
-                IdentityUser user = new()
-                {
-                    UserName = "admin@live.com ",
-                    Email = "admin@live.com ",
-                    EmailConfirmed = true
-                };
-                _userManager.CreateAsync(user, "Admin@123").GetAwaiter().GetResult();
-                _userManager.AddToRoleAsync(user, StaticDetails.Role_Admin).GetAwaiter().GetResult();
-
+                CreateRoleIfMissing(StaticDetails.Role_Admin);
+                CreateRoleIfMissing(StaticDetails.Role_Customer);
+                CreateFirstAdminIfMissing();
             }
             catch (Exception ex)
             {
-                
+                _logger.LogError(ex, "The database could not be prepared.");
+            }
+        }
+
+        private void CreateRoleIfMissing(string role)
+        {
+            if (!_roleManager.RoleExistsAsync(role).GetAwaiter().GetResult())
+            {
+                _roleManager.CreateAsync(new IdentityRole(role)).GetAwaiter().GetResult();
+            }
+        }
+
+        private void CreateFirstAdminIfMissing()
+        {
+            if (_userManager.GetUsersInRoleAsync(StaticDetails.Role_Admin).GetAwaiter().GetResult().Any())
+            {
+                return;
             }
 
+            var email = _configuration["AdminUser:Email"]?.Trim();
+            var password = _configuration["AdminUser:Password"];
+            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
+            {
+                _logger.LogWarning("There is no admin account. Set AdminUser:Email and AdminUser:Password, then restart the app.");
+                return;
+            }
+
+            IdentityUser user = new()
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true
+            };
+            var result = _userManager.CreateAsync(user, password).GetAwaiter().GetResult();
+            if (!result.Succeeded)
+            {
+                _logger.LogError("The first admin account was not created: {Errors}", string.Join(" ", result.Errors.Select(e => e.Description)));
+                return;
+            }
+            _userManager.AddToRoleAsync(user, StaticDetails.Role_Admin).GetAwaiter().GetResult();
         }
     }
 }

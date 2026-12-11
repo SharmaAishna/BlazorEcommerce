@@ -1,4 +1,6 @@
 ﻿@page "/OrderConfirmation"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
 
 @inject IJSRuntime _jsRuntime
 @inject ILocalStorageService _localStorage

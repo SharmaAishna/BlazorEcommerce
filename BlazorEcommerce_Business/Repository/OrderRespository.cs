@@ -134,10 +134,10 @@ namespace BlazorEcommerce_Business.Repository
             var objHeader = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == id);
             if (objHeader != null)
             {
-                IEnumerable<OrderDetail> objDetail = _db.OrderDetails.Where(u => u.OrderHeaderId == id);
+                var objDetail = await _db.OrderDetails.Where(u => u.OrderHeaderId == id).ToListAsync();
                 _db.OrderDetails.RemoveRange(objDetail);
                 _db.OrderHeaders.Remove(objHeader);
-                return _db.SaveChanges();
+                return await _db.SaveChangesAsync();
             }
             return 0;
         }
@@ -176,8 +176,8 @@ namespace BlazorEcommerce_Business.Repository
             Order order = new()
             {
 
-                OrderHeader = _db.OrderHeaders.FirstOrDefault(u => u.Id == id),
-                OrderDetails = _db.OrderDetails.Where(u => u.OrderHeaderId == id),
+                OrderHeader = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == id),
+                OrderDetails = await _db.OrderDetails.Where(u => u.OrderHeaderId == id).ToListAsync(),
             };
             if (order != null)
             {

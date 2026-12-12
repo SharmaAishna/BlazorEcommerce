@@ -1,4 +1,4 @@
-﻿using Blazor_Ecommerce_WebAPI.Helper;
+using Blazor_Ecommerce_WebAPI.Helper;
 using BlazorEcommerce_Common;
 using BlazorEcommerce_DataAccessLayer;
 using EcommerceModel;
@@ -143,7 +143,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                new Claim(ClaimTypes.Email, user.Email),
                new Claim("Id",user.Id)
             };
-            var roles = await _userManager.GetRolesAsync(await _userManager.FindByEmailAsync(user.Email));
+            var roles = await _userManager.GetRolesAsync(user);
             foreach (var role in roles)
             {
                 claims.Add(new Claim(ClaimTypes.Role, role));

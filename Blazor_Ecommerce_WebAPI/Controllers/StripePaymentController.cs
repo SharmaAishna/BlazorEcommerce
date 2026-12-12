@@ -1,4 +1,4 @@
-﻿using Blazor_Ecommerce_WebAPI.Helper;
+using Blazor_Ecommerce_WebAPI.Helper;
 using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_Common;
 using EcommerceModel;
@@ -26,7 +26,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
         [HttpPost]
         [ActionName("Create")]
         [Authorize]
-        public async Task<IActionResult> Create([FromBody] StripePaymentDTO stripePaymentDTO)
+        public async Task<IActionResult> Create([FromBody] StripePaymentDTO stripePaymentDTO, CancellationToken ct)
         {
             //No real key yet, only the <StripeKey> placeholder
             if (StripeConfiguration.ApiKey?.StartsWith("sk_") != true && StripeConfiguration.ApiKey?.StartsWith("rk_") != true)
@@ -37,7 +37,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                 });
             }
             //The browser can send any price, so charge the one in the database
-            if (!await _orderRepository.UseDatabasePrices(stripePaymentDTO.Order))
+            if (!await _orderRepository.UseDatabasePrices(stripePaymentDTO.Order, ct))
             {
                 return BadRequest(new ErrorModelDTO()
                 {

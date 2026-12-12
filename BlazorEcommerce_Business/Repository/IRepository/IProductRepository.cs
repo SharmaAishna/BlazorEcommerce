@@ -1,4 +1,4 @@
-﻿using EcommerceModel;
+using EcommerceModel;
 
 namespace BlazorEcommerce_Business.Repository.IRepository
 {
@@ -7,7 +7,7 @@ namespace BlazorEcommerce_Business.Repository.IRepository
         public Task<ProductDTO> Create(ProductDTO productDTO);
         public Task<ProductDTO> Update(ProductDTO productDTO);
         public Task<int> Delete(int id);
-        public Task<ProductDTO> GetById(int id);
-        public Task<IEnumerable<ProductDTO>> GetAll();
+        public Task<ProductDTO> GetById(int id, CancellationToken ct = default);
+        public Task<IEnumerable<ProductDTO>> GetAll(CancellationToken ct = default);
     }
 }

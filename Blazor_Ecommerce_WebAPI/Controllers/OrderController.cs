@@ -1,4 +1,4 @@
-﻿using BlazorEcommerce_Business.Repository.IRepository;
+using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_Common;
 using EcommerceModel;
 using Microsoft.AspNetCore.Authorization;
@@ -37,17 +37,17 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
 
         [HttpGet]
 
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(CancellationToken ct)
         {
             if (User.IsInRole(StaticDetails.Role_Admin))
             {
-                return Ok(await _orderRepository.GetAll());
+                return Ok(await _orderRepository.GetAll(ct: ct));
             }
             if (CurrentUserId == null)
             {
                 return Forbid();
             }
-            return Ok(await _orderRepository.GetAll(CurrentUserId));
+            return Ok(await _orderRepository.GetAll(CurrentUserId, ct: ct));
         }
 
         /// <summary>
@@ -57,7 +57,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
         /// <returns></returns>
 
         [HttpGet("{orderHeaderId}")]
-        public async Task<IActionResult> GetById(int? orderHeaderId)
+        public async Task<IActionResult> GetById(int? orderHeaderId, CancellationToken ct)
         {
             if (orderHeaderId == null || orderHeaderId == 0)
             {
@@ -68,7 +68,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                 });
 
             }
-            var orderHeader = await _orderRepository.GetById(orderHeaderId.Value);
+            var orderHeader = await _orderRepository.GetById(orderHeaderId.Value, ct);
             // Same answer for "not found" and "not yours", so order numbers cannot be guessed
             if (!CanSee(orderHeader?.OrderHeader))
             {
@@ -83,15 +83,15 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
 
         [HttpPost]
         [ActionName("Create")]
-        public async Task<IActionResult> Create([FromBody] StripePaymentDTO paymentDTO)
+        public async Task<IActionResult> Create([FromBody] StripePaymentDTO paymentDTO, CancellationToken ct)
         {
             if (CurrentUserId == null)
             {
                 return Forbid();
             }
             var orderHeader = paymentDTO.Order.OrderHeader;
-            if (!await _orderRepository.UseDatabasePrices(paymentDTO.Order) ||
-                string.IsNullOrEmpty(orderHeader.SessionId) || await _orderRepository.IsSessionUsed(orderHeader.SessionId))
+            if (!await _orderRepository.UseDatabasePrices(paymentDTO.Order, ct) ||
+                string.IsNullOrEmpty(orderHeader.SessionId) || await _orderRepository.IsSessionUsed(orderHeader.SessionId, ct))
             {
                 return BadRequest(new ErrorModelDTO()
                 {
@@ -104,6 +104,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
             orderHeader.Status = StaticDetails.Status_Pending;
             orderHeader.PaymentInternId = null;
             orderHeader.OrderDate = DateTime.Now;
+            // The checks above may stop when the visitor leaves; saving the order is never cut short
             var result = await _orderRepository.Create(paymentDTO.Order);
             return Ok(result);
         }
@@ -112,6 +113,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
         [ActionName("paymentsuccessful")]
         public async Task<IActionResult> PaymentSuccessful([FromBody] OrderHeaderDTO orderHeaderDTO)
         {
+            // No cancellation here: the customer has paid, so the confirmation always runs to the end
             var order = await _orderRepository.GetById(orderHeaderDTO.Id);
             if (!CanSee(order?.OrderHeader) || string.IsNullOrEmpty(order!.OrderHeader.SessionId))
             {

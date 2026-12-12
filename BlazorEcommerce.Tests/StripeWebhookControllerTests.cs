@@ -135,11 +135,11 @@ public class StripeWebhookControllerTests
             return Task.FromResult<OrderDTO?>(null);
         }
 
-        public Task<OrderDTO> GetById(int id) => throw new NotSupportedException();
-        public Task<IEnumerable<OrderDTO>> GetAll(string? userId = null, string? status = null) => throw new NotSupportedException();
+        public Task<OrderDTO> GetById(int id, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<IEnumerable<OrderDTO>> GetAll(string? userId = null, string? status = null, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<OrderDTO> Create(OrderDTO orderDTO) => throw new NotSupportedException();
-        public Task<bool> UseDatabasePrices(OrderDTO orderDTO) => throw new NotSupportedException();
-        public Task<bool> IsSessionUsed(string sessionId) => throw new NotSupportedException();
+        public Task<bool> UseDatabasePrices(OrderDTO orderDTO, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<bool> IsSessionUsed(string sessionId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<int> DeleteById(int id) => throw new NotSupportedException();
         public Task<OrderHeaderDTO> UpdateHeader(OrderHeaderDTO orderHeaderDTO) => throw new NotSupportedException();
         public Task<OrderHeaderDTO> MarkPaymentSuccessful(int id, string paymentIntentId) => throw new NotSupportedException();

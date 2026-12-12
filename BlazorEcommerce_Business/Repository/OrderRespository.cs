@@ -1,4 +1,4 @@
-﻿
+
  using AutoMapper;
 using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_Common;
@@ -60,6 +60,8 @@ namespace BlazorEcommerce_Business.Repository
                 var obj = _mapper.Map<OrderDTO, Order>(orderDTO);
                 if(obj.OrderHeader != null && obj.OrderDetails!=null)
                 {
+                    // Header and lines are saved together, or not at all
+                    await using var transaction = await _db.Database.BeginTransactionAsync();
                     _db.OrderHeaders.Add(obj.OrderHeader);
                     await _db.SaveChangesAsync();
 
@@ -70,6 +72,7 @@ namespace BlazorEcommerce_Business.Repository
                     }
                     _db.OrderDetails.AddRange(obj.OrderDetails);
                     await _db.SaveChangesAsync();
+                    await transaction.CommitAsync();
 
                     return new OrderDTO()
                     {
@@ -88,17 +91,21 @@ namespace BlazorEcommerce_Business.Repository
 
         }
 
-        public async Task<bool> UseDatabasePrices(OrderDTO orderDTO)
+        public async Task<bool> UseDatabasePrices(OrderDTO orderDTO, CancellationToken ct = default)
         {
             if (orderDTO?.OrderHeader == null || orderDTO.OrderDetails == null || orderDTO.OrderDetails.Count == 0)
             {
                 return false;
             }
+            // One query for every product in the basket, then match each line in memory
+            var productIds = orderDTO.OrderDetails.Select(d => d.ProductId).Distinct().ToList();
+            var prices = await _db.ProductPrices.AsNoTracking().Include(p => p.Product)
+                .Where(p => productIds.Contains(p.ProductId))
+                .ToListAsync(ct);
             double total = 0;
             foreach (var item in orderDTO.OrderDetails)
             {
-                var price = await _db.ProductPrices.Include(p => p.Product)
-                    .FirstOrDefaultAsync(p => p.ProductId == item.ProductId && p.Size == item.Size);
+                var price = prices.FirstOrDefault(p => p.ProductId == item.ProductId && p.Size == item.Size);
                 if (price?.Product == null || price.Price is not double unitPrice || unitPrice <= 0 || item.Count < 1)
                 {
                     return false;
@@ -111,9 +118,9 @@ namespace BlazorEcommerce_Business.Repository
             return true;
         }
 
-        public async Task<bool> IsSessionUsed(string sessionId)
+        public async Task<bool> IsSessionUsed(string sessionId, CancellationToken ct = default)
         {
-            return await _db.OrderHeaders.AnyAsync(o => o.SessionId == sessionId);
+            return await _db.OrderHeaders.AnyAsync(o => o.SessionId == sessionId, ct);
         }
 
         public async Task<OrderDTO?> GetBySessionId(string sessionId)
@@ -127,15 +134,15 @@ namespace BlazorEcommerce_Business.Repository
             var objHeader = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == id);
             if (objHeader != null)
             {
-                IEnumerable<OrderDetail> objDetail = _db.OrderDetails.Where(u => u.OrderHeaderId == id);
+                var objDetail = await _db.OrderDetails.Where(u => u.OrderHeaderId == id).ToListAsync();
                 _db.OrderDetails.RemoveRange(objDetail);
                 _db.OrderHeaders.Remove(objHeader);
-                return _db.SaveChanges();
+                return await _db.SaveChangesAsync();
             }
             return 0;
         }
 
-        public async Task<IEnumerable<OrderDTO>> GetAll(string? userId = null, string? status = null)
+        public async Task<IEnumerable<OrderDTO>> GetAll(string? userId = null, string? status = null, CancellationToken ct = default)
         {
             List<Order> OrderFromDb = new List<Order>();
             IQueryable<OrderHeader> orderHeaders = _db.OrderHeaders;
@@ -147,10 +154,10 @@ namespace BlazorEcommerce_Business.Repository
             {
                 orderHeaders = orderHeaders.Where(u => u.Status == status);
             }
-            List<OrderHeader> orderHeaderList = await orderHeaders.ToListAsync();
+            List<OrderHeader> orderHeaderList = await orderHeaders.ToListAsync(ct);
             List<OrderDetail> orderDetailList = await _db.OrderDetails
                 .Where(u => orderHeaders.Select(h => h.Id).Contains(u.OrderHeaderId))
-                .ToListAsync();
+                .ToListAsync(ct);
             foreach (OrderHeader header in orderHeaderList)
             {
                 Order order = new()
@@ -164,13 +171,13 @@ namespace BlazorEcommerce_Business.Repository
             return _mapper.Map<IEnumerable<Order>, IEnumerable<OrderDTO>>(OrderFromDb);
         }
 
-        public async Task<OrderDTO> GetById(int id)
+        public async Task<OrderDTO> GetById(int id, CancellationToken ct = default)
         {
             Order order = new()
             {
 
-                OrderHeader = _db.OrderHeaders.FirstOrDefault(u => u.Id == id),
-                OrderDetails = _db.OrderDetails.Where(u => u.OrderHeaderId == id),
+                OrderHeader = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == id, ct),
+                OrderDetails = await _db.OrderDetails.Where(u => u.OrderHeaderId == id).ToListAsync(ct),
             };
             if (order != null)
             {
@@ -203,7 +210,7 @@ namespace BlazorEcommerce_Business.Repository
                 //Normal update method
                 //var OrderHeader = _mapper.Map<OrderHeaderDTO, OrderHeader>(orderHeaderDTO);
                 //_db.OrderHeaders.Update(OrderHeader);
-                var orderHeaderFromDb =_db.OrderHeaders.FirstOrDefault(u =>u.Id == orderHeaderDTO.Id);
+                var orderHeaderFromDb = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == orderHeaderDTO.Id);
                 if (orderHeaderFromDb != null)
                 {
                     orderHeaderFromDb.Name = orderHeaderDTO.Name;

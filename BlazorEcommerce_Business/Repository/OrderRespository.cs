@@ -116,6 +116,12 @@ namespace BlazorEcommerce_Business.Repository
             return await _db.OrderHeaders.AnyAsync(o => o.SessionId == sessionId);
         }
 
+        public async Task<OrderDTO?> GetBySessionId(string sessionId)
+        {
+            var header = await _db.OrderHeaders.AsNoTracking().FirstOrDefaultAsync(o => o.SessionId == sessionId);
+            return header == null ? null : await GetById(header.Id);
+        }
+
         public async Task<int> DeleteById(int id)
         {
             var objHeader = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == id);
@@ -176,19 +182,18 @@ namespace BlazorEcommerce_Business.Repository
 
         public async Task<OrderHeaderDTO> MarkPaymentSuccessful(int id, string paymentIntentId)
         {
-            var data = await _db.OrderHeaders.FindAsync(id);
-            if (data == null)
+            // One step in the database, so the webhook and the return page cannot both confirm it
+            var changed = await _db.OrderHeaders
+                .Where(o => o.Id == id && o.Status == StaticDetails.Status_Pending)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(o => o.PaymentInternId, paymentIntentId)
+                    .SetProperty(o => o.Status, StaticDetails.Status_Confirmed));
+            if (changed == 0)
             {
                 return new OrderHeaderDTO();
             }
-            if (data.Status == StaticDetails.Status_Pending)
-            {
-                data.PaymentInternId=paymentIntentId;
-                data.Status = StaticDetails.Status_Confirmed;
-                await _db.SaveChangesAsync();
-                return _mapper.Map<OrderHeader, OrderHeaderDTO>(data);
-            }
-            return new OrderHeaderDTO();
+            var data = await _db.OrderHeaders.AsNoTracking().FirstAsync(o => o.Id == id);
+            return _mapper.Map<OrderHeader, OrderHeaderDTO>(data);
         }
 
         public async Task<OrderHeaderDTO> UpdateHeader(OrderHeaderDTO orderHeaderDTO)

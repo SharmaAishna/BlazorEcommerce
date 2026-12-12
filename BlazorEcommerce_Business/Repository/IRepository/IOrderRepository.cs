@@ -15,6 +15,7 @@ namespace BlazorEcommerce_Business.Repository.IRepository
         /// <summary>Sets names, prices and the total from the database. False if a product or size is not for sale</summary>
         public Task<bool> UseDatabasePrices(OrderDTO orderDTO);
         public Task<bool> IsSessionUsed(string sessionId);
+        public Task<OrderDTO?> GetBySessionId(string sessionId);
         public Task<int> DeleteById(int id);
         public Task<OrderHeaderDTO> UpdateHeader(OrderHeaderDTO orderHeaderDTO);
         public Task<OrderHeaderDTO> MarkPaymentSuccessful(int id,string paymentIntentId);

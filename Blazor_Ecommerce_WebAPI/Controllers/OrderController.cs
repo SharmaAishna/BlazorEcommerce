@@ -3,9 +3,8 @@ using BlazorEcommerce_Common;
 using EcommerceModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity.UI.Services;
+using Blazor_Ecommerce_WebAPI.Helper;
 using Microsoft.AspNetCore.Mvc;
-using Stripe.Checkout;
 
 
 namespace Blazor_Ecommerce_WebAPI.Controllers
@@ -16,13 +15,11 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
     public class OrderController : ControllerBase
     {
         private readonly IOrderRepository _orderRepository;
-        private readonly IEmailSender _emailSender;
-        private readonly ILogger<OrderController> _logger;
-        public OrderController(IOrderRepository orderRepository, IEmailSender emailSender, ILogger<OrderController> logger)
+        private readonly PaymentConfirmation _paymentConfirmation;
+        public OrderController(IOrderRepository orderRepository, PaymentConfirmation paymentConfirmation)
         {
             _orderRepository = orderRepository;
-            _emailSender = emailSender;
-            _logger = logger;
+            _paymentConfirmation = paymentConfirmation;
 
         }
 
@@ -124,50 +121,15 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                     StatusCode = StatusCodes.Status404NotFound
                 });
             }
-            var service = new SessionService();
-            // Use the payment session saved with the order, not the one sent by the browser
-            var sessionDetails = service.Get(order.OrderHeader.SessionId);
-            // The amount paid must match the order
-            if (sessionDetails.PaymentStatus == "paid" &&
-                sessionDetails.AmountTotal == (long)Math.Round(order.OrderHeader.OrderTotal * 100))
+            var result = await _paymentConfirmation.ConfirmIfPaid(order);
+            if (result == null)
             {
-                var result = await _orderRepository.MarkPaymentSuccessful(order.OrderHeader.Id,
-                    sessionDetails.PaymentIntentId);
-                if (result == null)
+                return BadRequest(new ErrorModelDTO()
                 {
-                    return BadRequest(new ErrorModelDTO()
-                    {
-                        ErrorMessage = "Can't mark payment as successfull"
-                    });
-
-                }
-                // Only the first time: opening the page again does not confirm the order again
-                if (result.Status == StaticDetails.Status_Confirmed)
-                {
-                    await SendConfirmation(order);
-                }
-                return Ok(result);
+                    ErrorMessage = "Stripe has no full payment for this order yet."
+                });
             }
-            return BadRequest();
-        }
-
-        // The order is already paid, so a mail problem is logged and never shown as a failed order
-        private async Task SendConfirmation(OrderDTO order)
-        {
-            try
-            {
-                var pounds = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
-                string Safe(string? text) => System.Net.WebUtility.HtmlEncode(text ?? "");
-                var items = string.Concat(order.OrderDetails.Select(d =>
-                    $"<li>{Safe(d.ProductName)}, size {Safe(d.Size)}, {d.Count} x {d.Price.ToString("c", pounds)}</li>"));
-                await _emailSender.SendEmailAsync(order.OrderHeader.Email!, $"Viva Clothing: order {order.OrderHeader.Id} confirmed",
-                    $"<p>Hello {Safe(order.OrderHeader.Name)},</p><p>Thank you for your order {order.OrderHeader.Id}.</p>" +
-                    $"<ul>{items}</ul><p>Total: {order.OrderHeader.OrderTotal.ToString("c", pounds)}</p>");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Confirmation email for order {OrderId} was not sent", order.OrderHeader.Id);
-            }
+            return Ok(result);
         }
     }
 }

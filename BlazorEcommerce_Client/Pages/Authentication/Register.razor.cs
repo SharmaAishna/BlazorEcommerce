@@ -1,4 +1,5 @@
-﻿using BlazorEcommerce_Client.Service.IService;
+using BlazorEcommerce_Client.Service.IService;
+using BlazorEcommerce_Common;
 using EcommerceModel;
 using Microsoft.AspNetCore.Components;
 
@@ -20,10 +21,17 @@ namespace BlazorEcommerce_Client.Pages.Authentication
         [Inject]
         public NavigationManager _navigationManager { get; set; }
 
+        [Inject]
+        public ICurrencyService _currency { get; set; }
+
+        // The dialling code follows the visitor's country and the currency they chose
+        protected override Task OnInitializedAsync() => _currency.InitAsync();
+
         private async Task RegisterUser()
         {
             ShowRegistrationErrors = false;
             IsProcessing = true;
+            signUpRequestDTO.PhoneNumber = Countries.WithDialCode(signUpRequestDTO.PhoneNumber, _currency.Country);
             var result = await _authService.RegisterUser(signUpRequestDTO);
             if (result.IsRegisterationSuccessful)
             {

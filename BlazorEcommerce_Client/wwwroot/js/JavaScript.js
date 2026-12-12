@@ -25,5 +25,7 @@ function HideDeleteConfirmationModal() {
     $('#deleteConfirmationModal').modal('hide');
 }
 // Preferred languages, such as ["nl-NL", "en"], used to pick the visitor's currency
+window.getTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+
 window.getBrowserLanguages = () =>
     (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];

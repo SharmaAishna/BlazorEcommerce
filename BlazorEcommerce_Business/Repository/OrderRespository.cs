@@ -210,7 +210,7 @@ namespace BlazorEcommerce_Business.Repository
                 //Normal update method
                 //var OrderHeader = _mapper.Map<OrderHeaderDTO, OrderHeader>(orderHeaderDTO);
                 //_db.OrderHeaders.Update(OrderHeader);
-                var orderHeaderFromDb =_db.OrderHeaders.FirstOrDefault(u =>u.Id == orderHeaderDTO.Id);
+                var orderHeaderFromDb = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == orderHeaderDTO.Id);
                 if (orderHeaderFromDb != null)
                 {
                     orderHeaderFromDb.Name = orderHeaderDTO.Name;

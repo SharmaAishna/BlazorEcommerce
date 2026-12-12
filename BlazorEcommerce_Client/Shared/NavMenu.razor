@@ -1,5 +1,7 @@
 ﻿@inject ISyncLocalStorageService _SyncLocalStorage
 @inject ICartService _cartService
+@inject ICurrencyService _currency
+@inject NavigationManager _navigationManager
 @implements IDisposable
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
@@ -21,6 +23,18 @@
             </ul>
             <form class="d-flex">
                 <ul class="navbar-nav">
+                    @if (_currency.Available.Count > 1)
+                    {
+                        <li class="nav-item p-0 me-2 d-flex align-items-center">
+                            <select class="form-select form-select-sm bg-dark text-white border-secondary" aria-label="Currency"
+                                    value="@_currency.Code" @onchange="ChangeCurrency">
+                                @foreach (var currency in _currency.Available)
+                                {
+                                    <option value="@currency">@currency @Currencies.Symbols[currency]</option>
+                                }
+                            </select>
+                        </li>
+                    }
                     <AuthorizeView>
                         <Authorized>
                             <li class="nav-item p-0">
@@ -63,9 +77,17 @@
 </nav>
 
 @code{
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         _cartService.OnChange += StateHasChanged;
+        await _currency.InitAsync();
+    }
+
+    // Reload so every price on the page is shown in the new currency
+    private async Task ChangeCurrency(ChangeEventArgs e)
+    {
+        await _currency.SetCurrency(e.Value?.ToString() ?? "");
+        _navigationManager.NavigateTo(_navigationManager.Uri, forceLoad: true);
     }
 
     public void Dispose()

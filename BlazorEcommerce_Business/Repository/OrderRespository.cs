@@ -1,5 +1,4 @@
-
- using AutoMapper;
+using BlazorEcommerce_Business.Mapper;
 using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_Common;
 using BlazorEcommerce_DataAccessLayer;
@@ -15,12 +14,10 @@ namespace BlazorEcommerce_Business.Repository
     public class OrderRespository : IOrderRepository
     {
         private readonly ApplicationDbContext _db;
-        private readonly IMapper _mapper;
 
-        public OrderRespository(ApplicationDbContext db, IMapper mapper)
+        public OrderRespository(ApplicationDbContext db)
         {
             _db = db;
-            _mapper = mapper;
         }
 
         public async Task<OrderHeaderDTO> CancelOrder(int Id)
@@ -50,14 +47,14 @@ namespace BlazorEcommerce_Business.Repository
                 await _db.SaveChangesAsync();
 
             }
-            return _mapper.Map<OrderHeader,OrderHeaderDTO>(OrderHeader);
+            return AppMapper.ToDto(OrderHeader);
         }
 
         public async Task<OrderDTO> Create(OrderDTO orderDTO)
         {
             try
             {
-                var obj = _mapper.Map<OrderDTO, Order>(orderDTO);
+                var obj = AppMapper.ToEntity(orderDTO);
                 if(obj.OrderHeader != null && obj.OrderDetails!=null)
                 {
                     // Header and lines are saved together, or not at all
@@ -76,8 +73,8 @@ namespace BlazorEcommerce_Business.Repository
 
                     return new OrderDTO()
                     {
-                        OrderHeader = _mapper.Map<OrderHeader, OrderHeaderDTO>(obj.OrderHeader),
-                        OrderDetails = _mapper.Map<IEnumerable<OrderDetail>, IEnumerable<OrderDetailDTO>>(obj.OrderDetails).ToList()
+                        OrderHeader = AppMapper.ToDto(obj.OrderHeader),
+                        OrderDetails = AppMapper.ToDtos(obj.OrderDetails)
                     };
 
                 }
@@ -168,7 +165,7 @@ namespace BlazorEcommerce_Business.Repository
                 OrderFromDb.Add(order);
             }
 
-            return _mapper.Map<IEnumerable<Order>, IEnumerable<OrderDTO>>(OrderFromDb);
+            return AppMapper.ToDtos(OrderFromDb);
         }
 
         public async Task<OrderDTO> GetById(int id, CancellationToken ct = default)
@@ -181,7 +178,7 @@ namespace BlazorEcommerce_Business.Repository
             };
             if (order != null)
             {
-                return _mapper.Map<Order, OrderDTO>(order);
+                return AppMapper.ToDto(order);
             }
             return new OrderDTO();
 
@@ -200,7 +197,7 @@ namespace BlazorEcommerce_Business.Repository
                 return new OrderHeaderDTO();
             }
             var data = await _db.OrderHeaders.AsNoTracking().FirstAsync(o => o.Id == id);
-            return _mapper.Map<OrderHeader, OrderHeaderDTO>(data);
+            return AppMapper.ToDto(data);
         }
 
         public async Task<OrderHeaderDTO> UpdateHeader(OrderHeaderDTO orderHeaderDTO)
@@ -208,7 +205,7 @@ namespace BlazorEcommerce_Business.Repository
             if (orderHeaderDTO != null)
             {
                 //Normal update method
-                //var OrderHeader = _mapper.Map<OrderHeaderDTO, OrderHeader>(orderHeaderDTO);
+                //var OrderHeader = AppMapper.ToEntity(orderHeaderDTO);
                 //_db.OrderHeaders.Update(OrderHeader);
                 var orderHeaderFromDb = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == orderHeaderDTO.Id);
                 if (orderHeaderFromDb != null)
@@ -223,7 +220,7 @@ namespace BlazorEcommerce_Business.Repository
                     orderHeaderFromDb.PostalCode = orderHeaderDTO.PostalCode;
                     orderHeaderFromDb.Status = orderHeaderDTO.Status;
                     await _db.SaveChangesAsync();
-                    return _mapper.Map<OrderHeader, OrderHeaderDTO>(orderHeaderFromDb);
+                    return AppMapper.ToDto(orderHeaderFromDb);
 
                 }
             }

@@ -1,4 +1,4 @@
-using AutoMapper;
+using BlazorEcommerce_Business.Mapper;
 using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_DataAccessLayer;
 using BlazorEcommerce_DataAccessLayer.Data;
@@ -15,18 +15,16 @@ namespace BlazorEcommerce_Business.Repository
     public class ProductPriceRepository : IProductPriceRepository
     {
         private readonly ApplicationDbContext _db;
-        private readonly IMapper _mapper;
-        public ProductPriceRepository(ApplicationDbContext db, IMapper mapper)
+        public ProductPriceRepository(ApplicationDbContext db)
         {
             _db = db;
-            _mapper = mapper;
         }
         public async Task<ProductPriceDTO> Create(ProductPriceDTO productPriceDTO)
         {
-            var obj = _mapper.Map<ProductPriceDTO, ProductPrice>(productPriceDTO);
+            var obj = AppMapper.ToEntity(productPriceDTO);
             var addedObj = _db.ProductPrices.Add(obj);
             await _db.SaveChangesAsync();
-            return _mapper.Map<ProductPrice, ProductPriceDTO>(addedObj.Entity);
+            return AppMapper.ToDto(addedObj.Entity);
         }
 
         public async Task<int> DeleteById(int id)
@@ -44,12 +42,11 @@ namespace BlazorEcommerce_Business.Repository
         {
             if (id != null && id > 0)
             {
-                return _mapper.Map<IEnumerable<ProductPrice>, IEnumerable<ProductPriceDTO>>
-                    (await _db.ProductPrices.AsNoTracking().Where(u => u.ProductId == id).ToListAsync());
+                return AppMapper.ToDtos(await _db.ProductPrices.AsNoTracking().Where(u => u.ProductId == id).ToListAsync());
             }
             else
             {
-                return _mapper.Map<IEnumerable<ProductPrice>, IEnumerable<ProductPriceDTO>>(await _db.ProductPrices.AsNoTracking().ToListAsync());
+                return AppMapper.ToDtos(await _db.ProductPrices.AsNoTracking().ToListAsync());
 
             }
         }
@@ -59,7 +56,7 @@ namespace BlazorEcommerce_Business.Repository
             var obj = await _db.ProductPrices.FirstOrDefaultAsync(p => p.Id == id);
             if (obj != null)
             {
-                return _mapper.Map<ProductPrice, ProductPriceDTO>(obj);
+                return AppMapper.ToDto(obj);
             }
             return new ProductPriceDTO();
         }
@@ -75,7 +72,7 @@ namespace BlazorEcommerce_Business.Repository
                     objFromDb.ProductId = productPriceDTO.ProductId;
                     _db.ProductPrices.Update(objFromDb);
                     await _db.SaveChangesAsync();
-                    return _mapper.Map<ProductPrice, ProductPriceDTO>(objFromDb);
+                    return AppMapper.ToDto(objFromDb);
                 }
                 return productPriceDTO;
             }

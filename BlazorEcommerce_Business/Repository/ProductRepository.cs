@@ -22,6 +22,10 @@ namespace BlazorEcommerce_Business.Repository
         public async Task<ProductDTO> Create(ProductDTO productDTO)
         {
             var obj = AppMapper.ToEntity(productDTO);
+            // The category already exists: link it by CategoryId only, never insert it again.
+            // Likewise, only prices that are new (Id 0) are added with the product.
+            obj.Category = null!;
+            obj.ProductPrices = obj.ProductPrices.Where(p => p.Id == 0).ToList();
             var addedObj = _db.Products.Add(obj);
             await _db.SaveChangesAsync();
             return AppMapper.ToDto(addedObj.Entity);

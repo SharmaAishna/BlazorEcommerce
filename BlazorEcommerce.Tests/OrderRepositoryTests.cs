@@ -1,4 +1,3 @@
-using AutoMapper;
 using BlazorEcommerce_Business.Mapper;
 using BlazorEcommerce_Business.Repository;
 using BlazorEcommerce_Common;
@@ -20,7 +19,6 @@ public class OrderRepositoryTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly ApplicationDbContext _db;
     private readonly OrderRespository _repository;
-    private readonly IMapper _mapper;
 
     public OrderRepositoryTests()
     {
@@ -38,8 +36,7 @@ public class OrderRepositoryTests : IDisposable
         _db.Products.Add(dress);
         _db.SaveChanges();
 
-        _mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>()).CreateMapper();
-        _repository = new OrderRespository(_db, _mapper);
+        _repository = new OrderRespository(_db);
     }
 
     public void Dispose()
@@ -147,7 +144,7 @@ public class OrderRepositoryTests : IDisposable
         var counter = new QueryCounter();
         using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseSqlite(_connection).AddInterceptors(counter).Options);
-        var repository = new OrderRespository(db, new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>()).CreateMapper());
+        var repository = new OrderRespository(db);
         var order = OrderFromBrowser("M", 1, 0.01);
         for (int i = 0; i < 4; i++)
         {
@@ -166,7 +163,7 @@ public class OrderRepositoryTests : IDisposable
         _db.OrderHeaders.Remove(header);
         _db.SaveChanges();
         var order = OrderFromBrowser("M", 2, 5);
-        order.OrderHeader = _mapper.Map<OrderHeader, OrderHeaderDTO>(new OrderHeader
+        order.OrderHeader = AppMapper.ToDto(new OrderHeader
         {
             UserId = header.UserId, OrderTotal = 10, OrderDate = DateTime.Now, ShippingDate = DateTime.Now, Status = StaticDetails.Status_Pending,
             Name = header.Name, PhoneNumber = header.PhoneNumber, StreetAddress = header.StreetAddress, City = header.City,

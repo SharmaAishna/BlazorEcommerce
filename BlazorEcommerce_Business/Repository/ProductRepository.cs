@@ -1,4 +1,4 @@
-using AutoMapper;
+using BlazorEcommerce_Business.Mapper;
 using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_DataAccessLayer;
 using BlazorEcommerce_DataAccessLayer.Data;
@@ -15,18 +15,16 @@ namespace BlazorEcommerce_Business.Repository
     public class ProductRepository : IProductRepository
     {
         private readonly ApplicationDbContext _db;
-        private readonly IMapper _mapper;
-        public ProductRepository(ApplicationDbContext db, IMapper mapper)
+        public ProductRepository(ApplicationDbContext db)
         {
             _db = db;
-            _mapper = mapper;
         }
         public async Task<ProductDTO> Create(ProductDTO productDTO)
         {
-            var obj = _mapper.Map<ProductDTO, Product>(productDTO);
+            var obj = AppMapper.ToEntity(productDTO);
             var addedObj = _db.Products.Add(obj);
             await _db.SaveChangesAsync();
-            return _mapper.Map<Product, ProductDTO>(addedObj.Entity);
+            return AppMapper.ToDto(addedObj.Entity);
 
         }
 
@@ -45,7 +43,7 @@ namespace BlazorEcommerce_Business.Repository
         public async Task<IEnumerable<ProductDTO>> GetAll(CancellationToken ct = default)
         {
             var products = await _db.Products.AsNoTracking().Include(u => u.Category).Include(u => u.ProductPrices).ToListAsync(ct);
-            return _mapper.Map<IEnumerable<Product>, IEnumerable<ProductDTO>>(products);
+            return AppMapper.ToDtos(products);
         }
 
         public async Task<ProductDTO> GetById(int id, CancellationToken ct = default)
@@ -53,7 +51,7 @@ namespace BlazorEcommerce_Business.Repository
             var obj = await _db.Products.Include(u => u.Category).Include(u => u.ProductPrices).FirstOrDefaultAsync(p => p.Id == id, ct);
             if (obj != null)
             {
-                return _mapper.Map<Product, ProductDTO>(obj);
+                return AppMapper.ToDto(obj);
             }
             return new ProductDTO();
         }
@@ -73,7 +71,7 @@ namespace BlazorEcommerce_Business.Repository
                     objFromDb.CustomerFavorite = productDTO.CustomerFavorite;
                     _db.Products.Update(objFromDb);
                     await _db.SaveChangesAsync();
-                    return _mapper.Map<Product, ProductDTO>(objFromDb);
+                    return AppMapper.ToDto(objFromDb);
                 }
                 return productDTO;
             }

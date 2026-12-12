@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using BlazorEcommerce_Business.Mapper;
 using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_DataAccessLayer;
 using BlazorEcommerce_DataAccessLayer.Data;
@@ -16,17 +16,15 @@ namespace BlazorEcommerce_Business.Repository
     public class CategoryRepository : ICategoryRepository
     {
         private readonly ApplicationDbContext _db;
-        private readonly IMapper _mapper;
-        public CategoryRepository(ApplicationDbContext db, IMapper mapper)
+        public CategoryRepository(ApplicationDbContext db)
         {
             _db = db;
-            _mapper = mapper;
         }
 
 
         public async Task<CategoryDTO> Create(CategoryDTO objDTO)
         {
-            var obj = _mapper.Map<CategoryDTO, Category>(objDTO);
+            var obj = AppMapper.ToEntity(objDTO);
             obj.CreateDate = DateTime.Now;
             //    Category category = new Category()
             //{
@@ -36,7 +34,7 @@ namespace BlazorEcommerce_Business.Repository
             //};
             var addedObj = _db.Categories.Add(obj);
             await _db.SaveChangesAsync();
-            return _mapper.Map<Category, CategoryDTO>(addedObj.Entity);
+            return AppMapper.ToDto(addedObj.Entity);
             //return new CategoryDTO()
             //{
             //    Id = category.Id,
@@ -59,7 +57,7 @@ namespace BlazorEcommerce_Business.Repository
 
         public async Task<IEnumerable<CategoryDTO>> GetAll()
         {
-            return _mapper.Map<IEnumerable<Category>, IEnumerable<CategoryDTO>>(_db.Categories);
+            return AppMapper.ToDtos(_db.Categories);
         }
 
         public async Task<CategoryDTO> GetById(int id)
@@ -68,7 +66,7 @@ namespace BlazorEcommerce_Business.Repository
             if (obj != null)
             {
 
-                return _mapper.Map<Category, CategoryDTO>(obj);
+                return AppMapper.ToDto(obj);
             }
             return new CategoryDTO();
 
@@ -82,7 +80,7 @@ namespace BlazorEcommerce_Business.Repository
                 obj.Name = objDTO.Name;
                 _db.Categories.Update(obj);
                 await _db.SaveChangesAsync();
-                return _mapper.Map<Category, CategoryDTO>(obj);
+                return AppMapper.ToDto(obj);
             }
             return objDTO;
         }

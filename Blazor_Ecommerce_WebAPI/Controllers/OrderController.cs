@@ -3,9 +3,8 @@ using BlazorEcommerce_Common;
 using EcommerceModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity.UI.Services;
+using Blazor_Ecommerce_WebAPI.Helper;
 using Microsoft.AspNetCore.Mvc;
-using Stripe.Checkout;
 
 
 namespace Blazor_Ecommerce_WebAPI.Controllers
@@ -16,11 +15,11 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
     public class OrderController : ControllerBase
     {
         private readonly IOrderRepository _orderRepository;
-        //private readonly IEmailSender _emailSender;
-        public OrderController(IOrderRepository orderRepository)
+        private readonly PaymentConfirmation _paymentConfirmation;
+        public OrderController(IOrderRepository orderRepository, PaymentConfirmation paymentConfirmation)
         {
             _orderRepository = orderRepository;
-      //      _emailSender = emailSender;
+            _paymentConfirmation = paymentConfirmation;
 
         }
 
@@ -91,6 +90,15 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                 return Forbid();
             }
             var orderHeader = paymentDTO.Order.OrderHeader;
+            if (!await _orderRepository.UseDatabasePrices(paymentDTO.Order) ||
+                string.IsNullOrEmpty(orderHeader.SessionId) || await _orderRepository.IsSessionUsed(orderHeader.SessionId))
+            {
+                return BadRequest(new ErrorModelDTO()
+                {
+                    ErrorMessage = "Your order could not be saved. Please check your basket and try again.",
+                    StatusCode = StatusCodes.Status400BadRequest
+                });
+            }
             orderHeader.Id = 0;
             orderHeader.UserId = CurrentUserId;
             orderHeader.Status = StaticDetails.Status_Pending;
@@ -113,27 +121,15 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                     StatusCode = StatusCodes.Status404NotFound
                 });
             }
-            var service = new SessionService();
-            // Use the payment session saved with the order, not the one sent by the browser
-            var sessionDetails = service.Get(order.OrderHeader.SessionId);
-            if (sessionDetails.PaymentStatus == "paid")
+            var result = await _paymentConfirmation.ConfirmIfPaid(order);
+            if (result == null)
             {
-                var result = await _orderRepository.MarkPaymentSuccessful(order.OrderHeader.Id,
-                    sessionDetails.PaymentIntentId);
-                //await _emailSender.SendEmailAsync(orderHeaderDTO.Email,
-                //    "Order Confirmation",
-                //    "New Order has been created:" + orderHeaderDTO.Id);
-                if (result == null)
+                return BadRequest(new ErrorModelDTO()
                 {
-                    return BadRequest(new ErrorModelDTO()
-                    {
-                        ErrorMessage = "Can't mark payment as successfull"
-                    });
-
-                }
-                return Ok(result);
+                    ErrorMessage = "Stripe has no full payment for this order yet."
+                });
             }
-            return BadRequest();
+            return Ok(result);
         }
     }
 }

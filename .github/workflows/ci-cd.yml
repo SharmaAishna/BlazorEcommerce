@@ -1,0 +1,120 @@
+# Tests every pull request. After a merge into master, tests again and deploys
+# the API, the shop and the admin site to Azure App Service.
+name: Build, test and deploy
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer merge waits for the running one
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'deploy-production' }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build BlazorEcommerce.sln -c Release
+      - name: Test
+        run: dotnet test BlazorEcommerce.Tests -c Release --no-build
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish the API
+        run: dotnet publish Blazor_Ecommerce_WebAPI -c Release -p:UseAppHost=false -o out/api
+      - name: Publish the shop
+        run: dotnet publish BlazorEcommerce_Client -c Release -p:UseAppHost=false -o out/client
+      - name: Publish the admin site
+        run: dotnet publish BlazorEcommerce_Server -c Release -r win-x86 --self-contained false -p:SatelliteResourceLanguages=en -o out/server
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apps
+          path: out
+          retention-days: 7
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment:
+      name: Production
+      url: https://blazorecommerceclient.azurewebsites.net
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apps
+          path: out
+
+      - name: Deploy the API
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: BlazorEcommerceWebAPI
+          package: out/api
+          publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE_API }}
+
+      - name: Deploy the shop
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: BlazorEcommerceClient
+          package: out/client
+          publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE_CLIENT }}
+
+      # The running admin site locks its own files, so it is taken offline for the copy
+      - name: Take the admin site offline
+        env:
+          PROFILE: ${{ secrets.AZURE_PUBLISH_PROFILE_SERVER }}
+        run: |
+          user=$(echo "$PROFILE" | grep -o 'userName="[^"]*"' | head -1 | cut -d'"' -f2)
+          pass=$(echo "$PROFILE" | grep -o 'userPWD="[^"]*"' | head -1 | cut -d'"' -f2)
+          echo "::add-mask::$pass"
+          echo "SCM_AUTH=$user:$pass" >> "$GITHUB_ENV"
+          echo '<html><body>Updating, back in a minute.</body></html>' > offline.htm
+          curl -fsS -u "$user:$pass" -H 'If-Match: *' -X PUT --data-binary @offline.htm \
+            https://blazorecommerceserver.scm.azurewebsites.net/api/vfs/site/wwwroot/app_offline.htm
+          sleep 10
+
+      - name: Deploy the admin site
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: BlazorEcommerceServer
+          package: out/server
+          publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE_SERVER }}
+
+      - name: Bring the admin site back
+        if: always()
+        run: |
+          [ -n "$SCM_AUTH" ] && curl -sS -u "$SCM_AUTH" -H 'If-Match: *' -X DELETE \
+            https://blazorecommerceserver.scm.azurewebsites.net/api/vfs/site/wwwroot/app_offline.htm || true
+
+      - name: Check the live sites
+        run: |
+          sleep 20
+          for u in https://blazorecommercewebapi.azurewebsites.net/api/product \
+                   https://blazorecommerceclient.azurewebsites.net/ \
+                   https://blazorecommerceserver.azurewebsites.net/; do
+            code=000
+            for i in $(seq 1 12); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$u") && [ "$code" = 200 ] && break
+              sleep 10
+            done
+            echo "$u -> $code"
+            [ "$code" = 200 ] || exit 1
+          done

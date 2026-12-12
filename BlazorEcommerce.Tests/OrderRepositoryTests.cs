@@ -159,6 +159,28 @@ public class OrderRepositoryTests : IDisposable
         Assert.Equal(1, counter.Queries);
     }
 
+    [Fact]
+    public async Task Create_SavesTheOrderWithAllItsLines()
+    {
+        var header = SavePendingOrder("cs_test_create");
+        _db.OrderHeaders.Remove(header);
+        _db.SaveChanges();
+        var order = OrderFromBrowser("M", 2, 5);
+        order.OrderHeader = _mapper.Map<OrderHeader, OrderHeaderDTO>(new OrderHeader
+        {
+            UserId = header.UserId, OrderTotal = 10, OrderDate = DateTime.Now, ShippingDate = DateTime.Now, Status = StaticDetails.Status_Pending,
+            Name = header.Name, PhoneNumber = header.PhoneNumber, StreetAddress = header.StreetAddress, City = header.City,
+            State = header.State, PostalCode = header.PostalCode, Email = header.Email
+        });
+
+        var saved = await _repository.Create(order);
+
+        var lines = await _db.OrderDetails.Where(d => d.OrderHeaderId == saved.OrderHeader.Id).ToListAsync();
+        Assert.Single(lines);
+        Assert.Equal(2, lines[0].Count);
+        Assert.Equal(1, await _db.OrderHeaders.CountAsync());
+    }
+
     private sealed class QueryCounter : DbCommandInterceptor
     {
         public int Queries { get; private set; }

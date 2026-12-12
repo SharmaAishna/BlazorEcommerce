@@ -60,6 +60,8 @@ namespace BlazorEcommerce_Business.Repository
                 var obj = _mapper.Map<OrderDTO, Order>(orderDTO);
                 if(obj.OrderHeader != null && obj.OrderDetails!=null)
                 {
+                    // Header and lines are saved together, or not at all
+                    await using var transaction = await _db.Database.BeginTransactionAsync();
                     _db.OrderHeaders.Add(obj.OrderHeader);
                     await _db.SaveChangesAsync();
 
@@ -70,6 +72,7 @@ namespace BlazorEcommerce_Business.Repository
                     }
                     _db.OrderDetails.AddRange(obj.OrderDetails);
                     await _db.SaveChangesAsync();
+                    await transaction.CommitAsync();
 
                     return new OrderDTO()
                     {

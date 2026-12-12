@@ -25,6 +25,11 @@ namespace BlazorEcommerce_Client.Service
 
         public string Code { get; private set; } = Currencies.Base;
 
+        /// <summary>Where the visitor is, from the time zone or the browser languages</summary>
+        private Country? _home;
+
+        public Country Country { get; private set; } = Countries.Find("GB")!;
+
         public IReadOnlyList<string> Available =>
             Currencies.Symbols.Keys.Where(_rates.ContainsKey).ToList();
 
@@ -45,22 +50,27 @@ namespace BlazorEcommerce_Client.Service
                 // Without rates the shop still works, in GBP only
             }
 
-            // A currency the visitor chose before wins over the browser's country
+            _home = await DetectCountry();
+
+            // A currency the visitor chose before wins over their location
             var saved = Currencies.Normalize(await _localStorage.GetItemAsync<string>(StorageKey));
-            if (saved != null && _rates.ContainsKey(saved))
-            {
-                Code = saved;
-                return;
-            }
+            Code = saved != null && _rates.ContainsKey(saved) ? saved
+                : _rates.ContainsKey(_home.Currency) ? _home.Currency
+                : Currencies.Base;
+            Country = Countries.ForCurrency(Code, _home);
+        }
+
+        private async Task<Country> DetectCountry()
+        {
             try
             {
+                var timeZone = await _jsRuntime.InvokeAsync<string>("getTimeZone");
                 var languages = await _jsRuntime.InvokeAsync<string[]>("getBrowserLanguages");
-                var detected = Currencies.ForLanguages(languages);
-                Code = _rates.ContainsKey(detected) ? detected : Currencies.Base;
+                return Countries.Detect(timeZone, languages);
             }
             catch (JSException)
             {
-                Code = Currencies.Base;
+                return Countries.Detect(null, null);
             }
         }
 
@@ -70,6 +80,7 @@ namespace BlazorEcommerce_Client.Service
             if (normalized != null && _rates.ContainsKey(normalized))
             {
                 Code = normalized;
+                Country = Countries.ForCurrency(normalized, _home);
                 await _localStorage.SetItemAsync(StorageKey, normalized);
             }
         }

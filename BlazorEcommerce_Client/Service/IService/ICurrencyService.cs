@@ -8,6 +8,11 @@ namespace BlazorEcommerce_Client.Service.IService
     {
         /// <summary>The visitor's currency, such as EUR</summary>
         string Code { get; }
+        /// <summary>
+        /// The country used for the phone dialling code: the visitor's own country, or the
+        /// main country of the currency they chose when their own country uses another one
+        /// </summary>
+        BlazorEcommerce_Common.Country Country { get; }
         /// <summary>Currencies the visitor can choose from</summary>
         IReadOnlyList<string> Available { get; }
         /// <summary>Loads the rates and picks the currency. Safe to call from every page.</summary>

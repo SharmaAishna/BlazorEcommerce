@@ -24,3 +24,6 @@ function ShowDeleteConfirmationModal() {
 function HideDeleteConfirmationModal() {
     $('#deleteConfirmationModal').modal('hide');
 }
+// Preferred languages, such as ["nl-NL", "en"], used to pick the visitor's currency
+window.getBrowserLanguages = () =>
+    (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];

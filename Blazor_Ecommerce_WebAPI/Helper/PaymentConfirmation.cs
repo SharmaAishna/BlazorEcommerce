@@ -32,9 +32,13 @@ namespace Blazor_Ecommerce_WebAPI.Helper
             }
             // Ask Stripe, using the payment session saved with the order
             var session = await new SessionService().GetAsync(order.OrderHeader.SessionId);
-            // The amount paid must match the order
-            if (session.PaymentStatus != "paid" ||
-                session.AmountTotal != (long)Math.Round(order.OrderHeader.OrderTotal * 100))
+            // The payment must be for this order's total. The order is stored in GBP,
+            // so the GBP total is kept on the Stripe session when it is created.
+            var orderTotal = Currencies.ToMinorUnits(order.OrderHeader.OrderTotal);
+            var paidFor = session.Metadata != null && session.Metadata.TryGetValue("base_total_minor", out var value)
+                ? value
+                : (session.Currency == "gbp" ? session.AmountTotal?.ToString() : null);
+            if (session.PaymentStatus != "paid" || paidFor != orderTotal.ToString())
             {
                 return null;
             }
@@ -42,7 +46,7 @@ namespace Blazor_Ecommerce_WebAPI.Helper
             if (result.Status == StaticDetails.Status_Confirmed)
             {
                 // Only the call that confirmed the order sends the email
-                await SendConfirmation(order);
+                await SendConfirmation(order, session);
                 return result;
             }
             // Confirmed at the same moment by the other route
@@ -50,8 +54,19 @@ namespace Blazor_Ecommerce_WebAPI.Helper
             return current.OrderHeader?.Status == StaticDetails.Status_Confirmed ? current.OrderHeader : null;
         }
 
+        // Shows what the card was charged when the customer paid in another currency
+        private static string Charged(Session session, System.Globalization.CultureInfo culture)
+        {
+            var currency = session.Currency?.ToUpperInvariant();
+            if (currency == null || currency == Currencies.Base || session.AmountTotal == null)
+            {
+                return "";
+            }
+            return $"<p>Charged: {Currencies.Format(session.AmountTotal.Value / 100.0, currency, culture)}</p>";
+        }
+
         // The order is already paid, so a mail problem is logged and never shown as a failed order
-        private async Task SendConfirmation(OrderDTO order)
+        private async Task SendConfirmation(OrderDTO order, Session session)
         {
             try
             {
@@ -61,7 +76,7 @@ namespace Blazor_Ecommerce_WebAPI.Helper
                     $"<li>{Safe(d.ProductName)}, size {Safe(d.Size)}, {d.Count} x {d.Price.ToString("c", pounds)}</li>"));
                 await _emailSender.SendEmailAsync(order.OrderHeader.Email!, $"Viva Clothing: order {order.OrderHeader.Id} confirmed",
                     $"<p>Hello {Safe(order.OrderHeader.Name)},</p><p>Thank you for your order {order.OrderHeader.Id}.</p>" +
-                    $"<ul>{items}</ul><p>Total: {order.OrderHeader.OrderTotal.ToString("c", pounds)}</p>");
+                    $"<ul>{items}</ul><p>Total: {order.OrderHeader.OrderTotal.ToString("c", pounds)}</p>" + Charged(session, pounds));
             }
             catch (Exception ex)
             {

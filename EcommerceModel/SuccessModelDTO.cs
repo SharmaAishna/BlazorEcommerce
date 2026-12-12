@@ -11,5 +11,7 @@ namespace EcommerceModel
         public string ErrorMessage { get; set; }
         public int StatusCode { get; set; }
         public object Data {  get; set; }
+        //Address of the page to open next, such as Stripe's payment page
+        public string? RedirectUrl { get; set; }
     }
 }

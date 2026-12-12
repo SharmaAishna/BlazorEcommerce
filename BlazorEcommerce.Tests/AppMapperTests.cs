@@ -41,6 +41,18 @@ public class AppMapperTests
     }
 
     [Fact]
+    public void Product_from_a_form_without_category_or_prices_maps_safely()
+    {
+        var dto = new ProductDTO { Id = 3, Name = "Orange dress", CategoryId = 1, Category = null!, ProductPrices = null! };
+
+        var entity = dto.ToEntity();
+
+        Assert.Equal(("Orange dress", 1), (entity.Name, entity.CategoryId));
+        Assert.Null(entity.Category);
+        Assert.Empty(entity.ProductPrices);
+    }
+
+    [Fact]
     public void Size_without_a_price_shows_as_zero()
     {
         Assert.Equal(0, new ProductPrice { Size = "L", Price = null }.ToDto().Price);

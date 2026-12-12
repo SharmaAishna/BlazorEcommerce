@@ -1,4 +1,4 @@
-﻿@page "/register"
+@page "/register"
 
 <EditForm Model="signUpRequestDTO" OnValidSubmit="RegisterUser" class="pt-4">
     <DataAnnotationsValidator />
@@ -29,7 +29,7 @@
                         </div>
                         <div class="py-2 input-group">
                             <div class="input-group-prepend">
-                                <span class="input-group-text"> +1</span>
+                                <span class="input-group-text" title="@_currency.Country.Name">@_currency.Country.DialCode</span>
                             </div>
                             <InputText @bind-Value="signUpRequestDTO.PhoneNumber" class="form-control" placeholder="Phone number..." />
                             <ValidationMessage For="(()=>signUpRequestDTO.PhoneNumber)" />

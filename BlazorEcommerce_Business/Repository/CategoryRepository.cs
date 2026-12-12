@@ -57,7 +57,7 @@ namespace BlazorEcommerce_Business.Repository
 
         public async Task<IEnumerable<CategoryDTO>> GetAll()
         {
-            return AppMapper.ToDtos(_db.Categories);
+            return AppMapper.ToDtos(await _db.Categories.AsNoTracking().ToListAsync());
         }
 
         public async Task<CategoryDTO> GetById(int id)

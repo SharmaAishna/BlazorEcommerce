@@ -101,6 +101,22 @@ app.UseSwaggerUI(c =>
     c.SwaggerEndpoint("/swagger/v1/swagger.json", "Blazor ECommerce API v1");
     c.RoutePrefix = string.Empty;
 });
+// Refuse AI crawlers and AI assistants that announce themselves; see AiBots
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/robots.txt")
+    {
+        context.Response.ContentType = "text/plain";
+        await context.Response.WriteAsync(BlazorEcommerce_Common.AiBots.RobotsTxt);
+        return;
+    }
+    if (BlazorEcommerce_Common.AiBots.IsAiBot(context.Request.Headers.UserAgent))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next();
+});
 app.UseHttpsRedirection();
 app.UseCors("Ecommerce");
 app.UseRouting();

@@ -80,7 +80,8 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                     Session session = service.Create(options);
                     return Ok(new SuccessModelDTO()
                     {
-                        Data = session.Id
+                        Data = session.Id,
+                        RedirectUrl = session.Url
                     });
                                 
             }

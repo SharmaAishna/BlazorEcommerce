@@ -1,4 +1,4 @@
-﻿
+
  using AutoMapper;
 using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_Common;
@@ -94,11 +94,15 @@ namespace BlazorEcommerce_Business.Repository
             {
                 return false;
             }
+            // One query for every product in the basket, then match each line in memory
+            var productIds = orderDTO.OrderDetails.Select(d => d.ProductId).Distinct().ToList();
+            var prices = await _db.ProductPrices.AsNoTracking().Include(p => p.Product)
+                .Where(p => productIds.Contains(p.ProductId))
+                .ToListAsync();
             double total = 0;
             foreach (var item in orderDTO.OrderDetails)
             {
-                var price = await _db.ProductPrices.Include(p => p.Product)
-                    .FirstOrDefaultAsync(p => p.ProductId == item.ProductId && p.Size == item.Size);
+                var price = prices.FirstOrDefault(p => p.ProductId == item.ProductId && p.Size == item.Size);
                 if (price?.Product == null || price.Price is not double unitPrice || unitPrice <= 0 || item.Count < 1)
                 {
                     return false;

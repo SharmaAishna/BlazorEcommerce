@@ -2,6 +2,7 @@
 @inject ILocalStorageService _LocalStorage
 @inject IProductService _productService
 @inject ICartService _cartService
+@inject ICurrencyService _currency
 @if (IsProcessing)
 {
     <div style="position:fixed;top:50%;left:50%;margin-top:-50px;margin-left:-100px;">
@@ -52,7 +53,7 @@ else
                             <div class="col-12 text-sm-center col-md-7 text-md-start row  pt-lg-3 mt-3">
                                 <div class="col-4 pt-1 ">
 
-                                    <h6><strong>@item.ProductPrice.Price.ToString("c") <span class="text-muted">x</span>@item.Count </strong></h6>
+                                    <h6><strong>@_currency.Format(item.ProductPrice.Price) <span class="text-muted">x</span>@item.Count </strong></h6>
                                 </div>
                                 <div class="col-6 col-sm-4 col-lg-6">
                                     <button @onclick="()=>Increment(item.ProductId,item.ProductPriceId,1)" type="submit" class="btn btn-primary">
@@ -81,7 +82,7 @@ else
                             <ul class="list-group">
                                 <li class="list-group-item d-flex justify-content-between bg-light">
                                     <span class="text-info"> Total </span>
-                                    <strong class="text-info">@OrderTotal.ToString("c")</strong>
+                                    <strong class="text-info">@_currency.FormatTotal(shoppingCart.Select(c => (c.ProductPrice.Price, c.Count)))</strong>
                                 </li>
                             </ul>
                         </div>
@@ -105,11 +106,11 @@ else
 
     private List<ShoppingCart> shoppingCart = new();
     private IEnumerable<ProductDTO> products { get; set; }
-    private double OrderTotal { get; set; } = 0;
 
     protected override async Task OnInitializedAsync()
     {
         IsProcessing = true;
+        await _currency.InitAsync();
         products = await _productService.GetAll();
         await LoadCart();
         IsProcessing = false;
@@ -118,7 +119,6 @@ else
 
     private async Task LoadCart()
     {
-        OrderTotal = 0;
         var savedCart = await _LocalStorage.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart) ?? new();
         foreach (var cart in savedCart)
         {
@@ -130,7 +130,6 @@ else
                 await _cartService.DecrementCart(new() { ProductId = cart.ProductId, ProductPriceId = cart.ProductPriceId, Count = 0 });
                 continue;
             }
-            OrderTotal += (cart.ProductPrice.Price * cart.Count);
         }
         shoppingCart = savedCart.Where(u => u.ProductPrice != null).ToList();
     }

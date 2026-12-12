@@ -3,6 +3,7 @@
 @inject IProductService _productService
 @inject ICartService _cartService
 @inject IJSRuntime _jsRuntime
+@inject ICurrencyService _currency
 
 @if (IsProcessing)
 {
@@ -39,7 +40,7 @@ else
                                         //selected by user
                                         <div class="col-2 bg-light text-center pt-2 m-2" style="border:3px solid #28A745; border-radius:10px;box-shadow:5px">
                                             <p>@productPrice.Size</p>
-                                            <p>@productPrice.Price.ToString("c")</p>
+                                            <p>@_currency.Format(productPrice.Price)</p>
                                         </div>
                                     }
                                     else
@@ -48,7 +49,7 @@ else
                                         <div class="col-2 bg-light text-center pt-2 m-2" style="border:1px solid ; border-radius:10px;box-shadow:5px"
                                         @onclick="(args)=>SelectedProductPrice(args,productPrice.Id)">
                                             <p>@productPrice.Size</p>
-                                            <p>@productPrice.Price.ToString("c")</p>
+                                            <p>@_currency.Format(productPrice.Price)</p>
                                         </div>
                                     }
 
@@ -114,7 +115,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         IsProcessing = true;
-
+        await _currency.InitAsync();
         Product = await _productService.GetById(ProductId);
 
         IsProcessing = false;

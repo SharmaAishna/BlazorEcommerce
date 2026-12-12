@@ -188,6 +188,60 @@ public class OrderRepositoryTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _repository.UseDatabasePrices(OrderFromBrowser("M", 1, 5), left.Token));
     }
 
+    [Fact]
+    public async Task CancelOrder_RefundsAPaidOrderOnceWithAPerOrderKey()
+    {
+        var header = SavePendingOrder("cs_test_refund");
+        header.Status = StaticDetails.Status_Confirmed;
+        header.PaymentInternId = "pi_test_refund";
+        _db.SaveChanges();
+        var stripe = new FakeStripe();
+        var previous = Stripe.StripeConfiguration.StripeClient;
+        Stripe.StripeConfiguration.StripeClient = new Stripe.StripeClient("sk_test_unit_only",
+            httpClient: new Stripe.SystemNetHttpClient(new HttpClient(stripe)));
+        try
+        {
+            var first = await _repository.CancelOrder(header.Id);
+            var again = await _repository.CancelOrder(header.Id);
+
+            Assert.Equal(StaticDetails.Status_Refunded, first.Status);
+            Assert.Equal(StaticDetails.Status_Refunded, again.Status);
+            var request = Assert.Single(stripe.Requests);
+            Assert.Equal($"refund-order-{header.Id}", request.IdempotencyKey);
+            Assert.Contains("payment_intent=pi_test_refund", request.Body);
+        }
+        finally
+        {
+            Stripe.StripeConfiguration.StripeClient = previous;
+        }
+    }
+
+    [Fact]
+    public async Task CancelOrder_CancelsAnUnpaidOrderWithoutARefund()
+    {
+        var header = SavePendingOrder("cs_test_unpaid");
+
+        var result = await _repository.CancelOrder(header.Id);
+
+        Assert.Equal(StaticDetails.Status_Cancelled, result.Status);
+    }
+
+    /// <summary>Stands in for api.stripe.com and records each request it receives.</summary>
+    private sealed class FakeStripe : HttpMessageHandler
+    {
+        public List<(string? IdempotencyKey, string Body)> Requests { get; } = new();
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content == null ? "" : Uri.UnescapeDataString(await request.Content.ReadAsStringAsync(cancellationToken));
+            Requests.Add((request.Headers.TryGetValues("Idempotency-Key", out var keys) ? keys.Single() : null, body));
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"id":"re_test","object":"refund","status":"succeeded"}""", System.Text.Encoding.UTF8, "application/json"),
+            };
+        }
+    }
+
     private sealed class QueryCounter : DbCommandInterceptor
     {
         public int Queries { get; private set; }

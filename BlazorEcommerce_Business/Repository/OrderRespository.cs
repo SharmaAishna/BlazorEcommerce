@@ -41,8 +41,10 @@ namespace BlazorEcommerce_Business.Repository
                    //not providing amount as it will return complete payment based on paymentIntentID
                    PaymentIntent=OrderHeader.PaymentInternId
                 };
-                var service = new RefundService();
-                Refund refund=service.Create(options);
+                // One key per order: if saving below fails and the cancel is retried,
+                // Stripe returns the first refund instead of refunding the customer twice
+                var requestOptions = new RequestOptions { IdempotencyKey = $"refund-order-{OrderHeader.Id}" };
+                await new RefundService().CreateAsync(options, requestOptions);
                 OrderHeader.Status = StaticDetails.Status_Refunded;
                 await _db.SaveChangesAsync();
 

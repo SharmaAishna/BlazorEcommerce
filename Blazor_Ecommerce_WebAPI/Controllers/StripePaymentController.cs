@@ -1,4 +1,5 @@
-﻿using EcommerceModel;
+﻿using BlazorEcommerce_Business.Repository.IRepository;
+using EcommerceModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Stripe;
@@ -12,8 +13,10 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
     public class StripePaymentController : Controller
     {
         private readonly IConfiguration _configuration;
-        public StripePaymentController(IConfiguration configuration)
+        private readonly IOrderRepository _orderRepository;
+        public StripePaymentController(IConfiguration configuration, IOrderRepository orderRepository)
         {
+            _orderRepository = orderRepository;
             _configuration = configuration;
         }
         [HttpPost]
@@ -27,6 +30,14 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new ErrorModelDTO()
                 {
                     ErrorMessage = "This is a demo shop, so online payment is switched off. Your order was not placed."
+                });
+            }
+            //The browser can send any price, so charge the one in the database
+            if (!await _orderRepository.UseDatabasePrices(stripePaymentDTO.Order))
+            {
+                return BadRequest(new ErrorModelDTO()
+                {
+                    ErrorMessage = "A product in your basket is no longer for sale. Please check your basket."
                 });
             }
             try
@@ -53,11 +64,11 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                     {
                         PriceData = new SessionLineItemPriceDataOptions
                         {
-                            UnitAmount = (long)(item.Price * 100),//20.00->2000,in our database is in dollars in stripe its in long.therefore *100 
-                            Currency = "USD",
+                            UnitAmount = (long)Math.Round(item.Price * 100),//Stripe counts in pence: 20.00->2000
+                            Currency = "gbp",
                             ProductData = new SessionLineItemPriceDataProductDataOptions
                             {
-                                Name = item.Product.Name
+                                Name = item.ProductName
                             }
 
                         },
@@ -69,7 +80,8 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                     Session session = service.Create(options);
                     return Ok(new SuccessModelDTO()
                     {
-                        Data = session.Id
+                        Data = session.Id,
+                        RedirectUrl = session.Url
                     });
                                 
             }

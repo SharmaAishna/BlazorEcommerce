@@ -181,6 +181,16 @@ public class OrderRepositoryTests : IDisposable
         Assert.Equal(1, await _db.OrderHeaders.CountAsync());
     }
 
+    [Fact]
+    public async Task Reads_StopWhenTheVisitorHasLeft()
+    {
+        using var left = new CancellationTokenSource();
+        left.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _repository.GetAll(ct: left.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _repository.UseDatabasePrices(OrderFromBrowser("M", 1, 5), left.Token));
+    }
+
     private sealed class QueryCounter : DbCommandInterceptor
     {
         public int Queries { get; private set; }

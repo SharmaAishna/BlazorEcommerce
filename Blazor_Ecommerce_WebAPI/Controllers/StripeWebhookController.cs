@@ -58,6 +58,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
 
             if (stripeEvent.Type == "checkout.session.completed" && stripeEvent.Data.Object is Session session)
             {
+                // No cancellation here: Stripe reports a payment, so the order is always confirmed in full
                 var order = await _orderRepository.GetBySessionId(session.Id);
                 if (order == null)
                 {

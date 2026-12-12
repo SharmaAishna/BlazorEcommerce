@@ -42,15 +42,15 @@ namespace BlazorEcommerce_Business.Repository
             return 0;
         }
 
-        public async Task<IEnumerable<ProductDTO>> GetAll()
+        public async Task<IEnumerable<ProductDTO>> GetAll(CancellationToken ct = default)
         {
-            var products = await _db.Products.AsNoTracking().Include(u => u.Category).Include(u => u.ProductPrices).ToListAsync();
+            var products = await _db.Products.AsNoTracking().Include(u => u.Category).Include(u => u.ProductPrices).ToListAsync(ct);
             return _mapper.Map<IEnumerable<Product>, IEnumerable<ProductDTO>>(products);
         }
 
-        public async Task<ProductDTO> GetById(int id)
+        public async Task<ProductDTO> GetById(int id, CancellationToken ct = default)
         {
-            var obj = await _db.Products.Include(u => u.Category).Include(u => u.ProductPrices).FirstOrDefaultAsync(p => p.Id == id);
+            var obj = await _db.Products.Include(u => u.Category).Include(u => u.ProductPrices).FirstOrDefaultAsync(p => p.Id == id, ct);
             if (obj != null)
             {
                 return _mapper.Map<Product, ProductDTO>(obj);

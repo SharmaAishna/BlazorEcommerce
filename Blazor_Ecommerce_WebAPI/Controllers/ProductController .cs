@@ -1,4 +1,4 @@
-﻿using BlazorEcommerce_Business.Repository.IRepository;
+using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_Common;
 using EcommerceModel;
 using Microsoft.AspNetCore.Authorization;
@@ -24,9 +24,9 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
 
         [HttpGet]
        // [Authorize(Roles =StaticDetails.Role_Customer)]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(CancellationToken ct)
         {
-            return Ok(await _productRepository.GetAll());
+            return Ok(await _productRepository.GetAll(ct));
         }
 
         /// <summary>
@@ -36,7 +36,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
         /// <returns></returns>
 
         [HttpGet("{productId}")]
-        public async Task<IActionResult> GetById(int? ProductId)
+        public async Task<IActionResult> GetById(int? ProductId, CancellationToken ct)
         {
             if (ProductId == null || ProductId == 0)
             {
@@ -47,7 +47,7 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                 });
 
             }
-            var product =await _productRepository.GetById(ProductId.Value);
+            var product =await _productRepository.GetById(ProductId.Value, ct);
             if (product == null)
             {
                 return BadRequest(new ErrorModelDTO()

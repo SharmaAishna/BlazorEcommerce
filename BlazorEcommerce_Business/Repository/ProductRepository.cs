@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_DataAccessLayer;
 using BlazorEcommerce_DataAccessLayer.Data;
@@ -44,7 +44,8 @@ namespace BlazorEcommerce_Business.Repository
 
         public async Task<IEnumerable<ProductDTO>> GetAll()
         {
-            return _mapper.Map<IEnumerable<Product>, IEnumerable<ProductDTO>>(_db.Products.Include(u => u.Category).Include(u => u.ProductPrices));
+            var products = await _db.Products.AsNoTracking().Include(u => u.Category).Include(u => u.ProductPrices).ToListAsync();
+            return _mapper.Map<IEnumerable<Product>, IEnumerable<ProductDTO>>(products);
         }
 
         public async Task<ProductDTO> GetById(int id)

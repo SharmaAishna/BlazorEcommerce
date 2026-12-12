@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_DataAccessLayer;
 using BlazorEcommerce_DataAccessLayer.Data;
@@ -45,11 +45,11 @@ namespace BlazorEcommerce_Business.Repository
             if (id != null && id > 0)
             {
                 return _mapper.Map<IEnumerable<ProductPrice>, IEnumerable<ProductPriceDTO>>
-                    (_db.ProductPrices.Where(u => u.ProductId == id));
+                    (await _db.ProductPrices.AsNoTracking().Where(u => u.ProductId == id).ToListAsync());
             }
             else
             {
-                return _mapper.Map<IEnumerable<ProductPrice>, IEnumerable<ProductPriceDTO>>(_db.ProductPrices);
+                return _mapper.Map<IEnumerable<ProductPrice>, IEnumerable<ProductPriceDTO>>(await _db.ProductPrices.AsNoTracking().ToListAsync());
 
             }
         }

@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Personal Claude Code files
+CLAUDE.local.md
+.claude/settings.local.json

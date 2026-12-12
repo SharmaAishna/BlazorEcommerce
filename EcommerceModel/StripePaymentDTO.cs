@@ -16,5 +16,7 @@ namespace EcommerceModel
         public OrderDTO Order { get; set; }
         public string SuccessUrl { get; set; }
         public string CancelUrl { get; set; }
+        //Currency the customer sees in the shop, such as EUR. Prices are converted from GBP on the server
+        public string Currency { get; set; } = "GBP";
     }
 }

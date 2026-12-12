@@ -1,6 +1,5 @@
 using BlazorEcommerce_Business.Mapper;
-
- using BlazorEcommerce_Business.Repository.IRepository;
+using BlazorEcommerce_Business.Repository.IRepository;
 using BlazorEcommerce_Common;
 using BlazorEcommerce_DataAccessLayer;
 using BlazorEcommerce_DataAccessLayer.Data;
@@ -75,7 +74,7 @@ namespace BlazorEcommerce_Business.Repository
                     return new OrderDTO()
                     {
                         OrderHeader = AppMapper.ToDto(obj.OrderHeader),
-                        OrderDetails = AppMapper.ToDtos(obj.OrderDetails).ToList()
+                        OrderDetails = AppMapper.ToDtos(obj.OrderDetails)
                     };
 
                 }

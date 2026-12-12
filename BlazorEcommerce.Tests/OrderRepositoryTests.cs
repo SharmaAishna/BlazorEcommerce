@@ -6,7 +6,9 @@ using BlazorEcommerce_DataAccessLayer;
 using BlazorEcommerce_DataAccessLayer.Data;
 using EcommerceModel;
 using Microsoft.Data.Sqlite;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace BlazorEcommerce.Tests;
 
@@ -18,6 +20,7 @@ public class OrderRepositoryTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly ApplicationDbContext _db;
     private readonly OrderRespository _repository;
+    private readonly IMapper _mapper;
 
     public OrderRepositoryTests()
     {
@@ -35,8 +38,8 @@ public class OrderRepositoryTests : IDisposable
         _db.Products.Add(dress);
         _db.SaveChanges();
 
-        var mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>()).CreateMapper();
-        _repository = new OrderRespository(_db, mapper);
+        _mapper = new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>()).CreateMapper();
+        _repository = new OrderRespository(_db, _mapper);
     }
 
     public void Dispose()
@@ -136,5 +139,35 @@ public class OrderRepositoryTests : IDisposable
         Assert.Null(await _repository.GetBySessionId("cs_test_other"));
         Assert.True(await _repository.IsSessionUsed("cs_test_find"));
         Assert.False(await _repository.IsSessionUsed("cs_test_other"));
+    }
+
+    [Fact]
+    public async Task UseDatabasePrices_ReadsTheWholeBasketInOneQuery()
+    {
+        var counter = new QueryCounter();
+        using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(_connection).AddInterceptors(counter).Options);
+        var repository = new OrderRespository(db, new MapperConfiguration(cfg => cfg.AddProfile<MappingProfile>()).CreateMapper());
+        var order = OrderFromBrowser("M", 1, 0.01);
+        for (int i = 0; i < 4; i++)
+        {
+            order.OrderDetails.Add(new() { ProductId = DressId, Size = "M", Count = 1, Price = 0.01 });
+        }
+
+        Assert.True(await repository.UseDatabasePrices(order));
+        Assert.Equal(25, order.OrderHeader.OrderTotal);
+        Assert.Equal(1, counter.Queries);
+    }
+
+    private sealed class QueryCounter : DbCommandInterceptor
+    {
+        public int Queries { get; private set; }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            Queries++;
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 }

@@ -3,6 +3,7 @@ using BlazorEcommerce_Business.Repository;
 using BlazorEcommerce_DataAccessLayer.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using BlazorEcommerce_DataAccessLayer;
 using Blazor_Ecommerce_WebAPI.Helper;
 using System.Text;
@@ -75,7 +76,8 @@ builder.Services.AddAuthentication(opt =>
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRespository>();
-//builder.Services.AddScoped<IEmailSender,EmailSender>();
+builder.Services.AddScoped<IEmailSender, EmailSender>();
+builder.Services.AddScoped<PaymentConfirmation>();
 builder.Services.AddCors(o => o.AddPolicy("Ecommerce", builder =>
 {
     builder.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();

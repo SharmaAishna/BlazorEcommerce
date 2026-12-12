@@ -88,6 +88,40 @@ namespace BlazorEcommerce_Business.Repository
 
         }
 
+        public async Task<bool> UseDatabasePrices(OrderDTO orderDTO)
+        {
+            if (orderDTO?.OrderHeader == null || orderDTO.OrderDetails == null || orderDTO.OrderDetails.Count == 0)
+            {
+                return false;
+            }
+            double total = 0;
+            foreach (var item in orderDTO.OrderDetails)
+            {
+                var price = await _db.ProductPrices.Include(p => p.Product)
+                    .FirstOrDefaultAsync(p => p.ProductId == item.ProductId && p.Size == item.Size);
+                if (price?.Product == null || price.Price is not double unitPrice || unitPrice <= 0 || item.Count < 1)
+                {
+                    return false;
+                }
+                item.Price = unitPrice;
+                item.ProductName = price.Product.Name;
+                total += unitPrice * item.Count;
+            }
+            orderDTO.OrderHeader.OrderTotal = Math.Round(total, 2);
+            return true;
+        }
+
+        public async Task<bool> IsSessionUsed(string sessionId)
+        {
+            return await _db.OrderHeaders.AnyAsync(o => o.SessionId == sessionId);
+        }
+
+        public async Task<OrderDTO?> GetBySessionId(string sessionId)
+        {
+            var header = await _db.OrderHeaders.AsNoTracking().FirstOrDefaultAsync(o => o.SessionId == sessionId);
+            return header == null ? null : await GetById(header.Id);
+        }
+
         public async Task<int> DeleteById(int id)
         {
             var objHeader = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == id);
@@ -148,19 +182,18 @@ namespace BlazorEcommerce_Business.Repository
 
         public async Task<OrderHeaderDTO> MarkPaymentSuccessful(int id, string paymentIntentId)
         {
-            var data = await _db.OrderHeaders.FindAsync(id);
-            if (data == null)
+            // One step in the database, so the webhook and the return page cannot both confirm it
+            var changed = await _db.OrderHeaders
+                .Where(o => o.Id == id && o.Status == StaticDetails.Status_Pending)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(o => o.PaymentInternId, paymentIntentId)
+                    .SetProperty(o => o.Status, StaticDetails.Status_Confirmed));
+            if (changed == 0)
             {
                 return new OrderHeaderDTO();
             }
-            if (data.Status == StaticDetails.Status_Pending)
-            {
-                data.PaymentInternId=paymentIntentId;
-                data.Status = StaticDetails.Status_Confirmed;
-                await _db.SaveChangesAsync();
-                return _mapper.Map<OrderHeader, OrderHeaderDTO>(data);
-            }
-            return new OrderHeaderDTO();
+            var data = await _db.OrderHeaders.AsNoTracking().FirstAsync(o => o.Id == id);
+            return _mapper.Map<OrderHeader, OrderHeaderDTO>(data);
         }
 
         public async Task<OrderHeaderDTO> UpdateHeader(OrderHeaderDTO orderHeaderDTO)

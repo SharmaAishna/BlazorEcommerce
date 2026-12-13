@@ -12,6 +12,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="BlazorEcommerce.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
 	  <Content Include="Helper\JwtParser.cs" />
 	</ItemGroup>
 

@@ -33,7 +33,24 @@ namespace BlazorEcommerce_Client.Service
         public IReadOnlyList<string> Available =>
             Currencies.Symbols.Keys.Where(_rates.ContainsKey).ToList();
 
-        public Task InitAsync() => _init ??= Load();
+        /// <summary>How long a page waits for the currency before it carries on in pounds</summary>
+        internal static TimeSpan WaitLimit { get; set; } = TimeSpan.FromSeconds(5);
+
+        public async Task InitAsync()
+        {
+            var init = _init ??= Load();
+            if (await Task.WhenAny(init, Task.Delay(WaitLimit)) != init)
+            {
+                // Still loading: show the page in pounds now. The load carries on, and the
+                // next page uses the visitor's currency once it is ready.
+                return;
+            }
+            if (init.IsFaulted)
+            {
+                // Try again on the next page instead of failing every page from now on
+                _init = null;
+            }
+        }
 
         private async Task Load()
         {
@@ -53,11 +70,24 @@ namespace BlazorEcommerce_Client.Service
             _home = await DetectCountry();
 
             // A currency the visitor chose before wins over their location
-            var saved = Currencies.Normalize(await _localStorage.GetItemAsync<string>(StorageKey));
+            var saved = Currencies.Normalize(await ReadSavedCurrency());
             Code = saved != null && _rates.ContainsKey(saved) ? saved
                 : _rates.ContainsKey(_home.Currency) ? _home.Currency
                 : Currencies.Base;
             Country = Countries.ForCurrency(Code, _home);
+        }
+
+        private async Task<string?> ReadSavedCurrency()
+        {
+            try
+            {
+                return await _localStorage.GetItemAsync<string>(StorageKey);
+            }
+            catch (Exception)
+            {
+                // A damaged saved value must not stop the shop: fall back to the location
+                return null;
+            }
         }
 
         private async Task<Country> DetectCountry()
@@ -68,8 +98,9 @@ namespace BlazorEcommerce_Client.Service
                 var languages = await _jsRuntime.InvokeAsync<string[]>("getBrowserLanguages");
                 return Countries.Detect(timeZone, languages);
             }
-            catch (JSException)
+            catch (Exception)
             {
+                // Any browser problem: fall back to the default country
                 return Countries.Detect(null, null);
             }
         }

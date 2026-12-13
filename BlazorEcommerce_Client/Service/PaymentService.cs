@@ -25,7 +25,8 @@ namespace BlazorEcommerce_Client.Service
                 string responseResult = response.Content.ReadAsStringAsync().Result;
                 if (response.IsSuccessStatusCode)
                 {
-                    var result = JsonConvert.DeserializeObject<SuccessModelDTO>(responseResult);
+                    var result = JsonConvert.DeserializeObject<SuccessModelDTO>(responseResult)
+                        ?? throw new InvalidOperationException("The server sent an empty answer");
                    return result;
                 }
                 else

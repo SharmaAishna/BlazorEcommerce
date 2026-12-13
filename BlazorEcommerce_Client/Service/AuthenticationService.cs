@@ -29,7 +29,7 @@ namespace BlazorEcommerce_Client.Service
             var response = await _httpClient.PostAsync("api/account/signin", bodyContent);
             var contentTemp = await response.Content.ReadAsStringAsync();
             var result = JsonConvert.DeserializeObject<SignInResponseDTO>(contentTemp);
-            if (response.IsSuccessStatusCode)
+            if (response.IsSuccessStatusCode && result?.Token != null)
             {
                 await _localStorageService.SetItemAsync(StaticDetails.Local_Token, result.Token);
                 await _localStorageService.SetItemAsync(StaticDetails.Local_UserDetails, result.UserDTO);
@@ -39,7 +39,7 @@ namespace BlazorEcommerce_Client.Service
             }
             else
             {
-                return result ?? new SignInResponseDTO() { ErrorMessage = "Sign in failed. Please try again." };
+                return new SignInResponseDTO() { ErrorMessage = result?.ErrorMessage ?? "Sign in failed. Please try again." };
             }
         }
 

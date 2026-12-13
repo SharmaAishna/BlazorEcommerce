@@ -110,7 +110,7 @@ else
 }
 
 @code {
-    private OrderDTO Order { get; set; } = null;
+    private OrderDTO Order { get; set; } = null!;
     private bool IsProcessing { get; set; } = false;
     private IEnumerable<ProductDTO> products { get; set; } = null!;
 
@@ -119,7 +119,7 @@ else
         IsProcessing = true;
         await _currency.InitAsync();
 
-        List<ShoppingCart> cart = await _localStorage.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart);
+        List<ShoppingCart>? cart = await _localStorage.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart);
         if (cart == null || !cart.Any())
         {
             _navigationManager.NavigateTo("/cart");
@@ -139,9 +139,9 @@ else
             };
         foreach (var item in cart)
         {
-            ProductDTO product = products.FirstOrDefault(prod => prod.Id == item.ProductId);
-            ProductPriceDTO productPrice = product?.ProductPrices.FirstOrDefault(orderProd => orderProd.Id == item.ProductPriceId);
-            if (productPrice == null)
+            ProductDTO? product = products.FirstOrDefault(prod => prod.Id == item.ProductId);
+            ProductPriceDTO? productPrice = product?.ProductPrices.FirstOrDefault(orderProd => orderProd.Id == item.ProductPriceId);
+            if (product == null || productPrice == null)
             {
                 //the basket page removes products that are no longer sold
                 _navigationManager.NavigateTo("/cart");
@@ -160,9 +160,9 @@ else
             Order.OrderDetails.Add(orderDetailDTO);
             Order.OrderHeader.OrderTotal += (item.Count * productPrice.Price);
         }
-        if (await _localStorage.GetItemAsync<UserDTO>(StaticDetails.Local_UserDetails) != null)
+        var userInfo = await _localStorage.GetItemAsync<UserDTO>(StaticDetails.Local_UserDetails);
+        if (userInfo != null)
         {
-            var userInfo = await _localStorage.GetItemAsync<UserDTO>(StaticDetails.Local_UserDetails);
             Order.OrderHeader.UserId = userInfo.Id;
             Order.OrderHeader.Name = userInfo.Name;
             Order.OrderHeader.Email = userInfo.Email;
@@ -184,13 +184,13 @@ else
                 };
             var result = await _paymentService.Checkout(paymentDto);
 
-            Order.OrderHeader.SessionId = result.Data.ToString();
+            Order.OrderHeader.SessionId = result.Data?.ToString();
 
             var orderDTOSaved = await _orderService.Create(paymentDto);
 
             await _localStorage.SetItemAsync(StaticDetails.Local_OrderDetails, orderDTOSaved);
             //Open Stripe's own payment page
-            _navigationManager.NavigateTo(result.RedirectUrl, forceLoad: true);
+            _navigationManager.NavigateTo(result.RedirectUrl ?? throw new InvalidOperationException("Stripe did not return a payment page"), forceLoad: true);
         }
         catch (Exception ex)
         {

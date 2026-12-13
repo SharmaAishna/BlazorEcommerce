@@ -20,6 +20,10 @@ namespace Blazor_Ecommerce_WebAPI.Helper
         }
         public async Task SendEmailAsync(string email, string subject, string htmlMessage)
         {
+            if (string.IsNullOrEmpty(_userName) || string.IsNullOrEmpty(_password))
+            {
+                throw new InvalidOperationException("Email:UserName and Email:Password are not set");
+            }
             try
             {
                 //var client = new SendGridClient(SendGridSecret);
@@ -40,9 +44,9 @@ namespace Blazor_Ecommerce_WebAPI.Helper
                 emailClient.Send(emailToSend);
                 emailClient.Disconnect(true);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                throw  ex;
+                throw;
             }
 
 

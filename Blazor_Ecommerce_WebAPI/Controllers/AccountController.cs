@@ -109,8 +109,8 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
                     {
                         Name = user.Name,
                         Id = user.Id,
-                        Email = user.Email,
-                        PhoneNumber = user.PhoneNumber
+                        Email = user.Email ?? string.Empty,
+                        PhoneNumber = user.PhoneNumber ?? string.Empty
                     }
                 });
             }
@@ -139,8 +139,8 @@ namespace Blazor_Ecommerce_WebAPI.Controllers
         {
             var claims = new List<Claim>
             {
-               new Claim(ClaimTypes.Name, user.Email),
-               new Claim(ClaimTypes.Email, user.Email),
+               new Claim(ClaimTypes.Name, user.Email ?? string.Empty),
+               new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
                new Claim("Id",user.Id)
             };
             var roles = await _userManager.GetRolesAsync(user);

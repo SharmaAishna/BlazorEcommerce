@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Blazor_Ecommerce_WebAPI\Blazor_Ecommerce_WebAPI.csproj" />
+    <ProjectReference Include="..\BlazorEcommerce_Client\BlazorEcommerce_Client.csproj" />
   </ItemGroup>
 
   <ItemGroup>

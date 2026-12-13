@@ -32,8 +32,7 @@ Example, from the `Blazor_Ecommerce_WebAPI` folder:
 
 ## How to work in this repository
 - One branch and one pull request per feature. Split commits sensibly inside it.
-- Conventional commit messages, such as `fix(checkout): calculate order prices on the server`,
-  ending with the `Co-Authored-By: Claude ...` line.
+- Conventional commit messages, such as `fix(checkout): calculate order prices on the server`.
 - Merge commits get a descriptive subject with the PR number, such as
   `feat(currency): local currency pricing and checkout (#5)`, never "Merge pull request #N".
 - Ask the owner before any push, pull request, merge or deployment.

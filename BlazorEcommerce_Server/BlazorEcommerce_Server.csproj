@@ -21,6 +21,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="10.0.3" />
+    <!-- Patched versions of two packages the scaffolding tools bring in (GHSA-g4vj-cjjj-v7hg) -->
+    <PackageReference Include="NuGet.Packaging" Version="6.12.5" />
+    <PackageReference Include="NuGet.Protocol" Version="6.12.5" />
     <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="Radzen.Blazor" Version="8.7.6" />
   </ItemGroup>

@@ -112,7 +112,7 @@ else
 @code {
     private OrderDTO Order { get; set; } = null;
     private bool IsProcessing { get; set; } = false;
-    private IEnumerable<ProductDTO> products { get; set; }
+    private IEnumerable<ProductDTO> products { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {

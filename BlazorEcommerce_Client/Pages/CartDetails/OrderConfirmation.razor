@@ -46,7 +46,7 @@
 </div>
 @code {
     private bool IsProcessing { get; set; } = false;
-    private OrderDTO Order { get; set; }
+    private OrderDTO Order { get; set; } = null!;
     protected override async Task OnInitializedAsync()
     {
         IsProcessing = true;

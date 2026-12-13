@@ -12,9 +12,9 @@ namespace BlazorEcommerce_DataAccessLayer
         public int Id { get; set; }
         public int ProductId { get; set; }
         [ForeignKey("ProductId")]
-        public Product Product { get; set; }
+        public Product Product { get; set; } = null!;
 
-        public string Size { get; set; }
+        public string Size { get; set; } = null!;
         public double? Price { get; set; }
     }
 }

@@ -16,7 +16,7 @@ namespace BlazorEcommerce_Client.Service
         {
             _httpClient = httpClient;
             _configuration = configuration;
-            BaseServerUrl = _configuration.GetSection("BaseServerUrl").Value;
+            BaseServerUrl = _configuration.GetSection("BaseServerUrl").Value ?? string.Empty;
         }
 
         public async Task<OrderDTO> Create(StripePaymentDTO paymentDTO)

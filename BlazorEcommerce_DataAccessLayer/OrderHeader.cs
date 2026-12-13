@@ -12,7 +12,7 @@ namespace BlazorEcommerce_DataAccessLayer
         [Key]
         public int Id { get; set; }
         [Required]
-        public string UserId { get; set; }
+        public string UserId { get; set; } = null!;
         //#TODO add navigation property
         [Required]
         public double OrderTotal { get; set; }

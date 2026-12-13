@@ -10,19 +10,19 @@ namespace BlazorEcommerce_Client.Pages.Authentication
         private SignUpRequestDTO signUpRequestDTO = new();
         public bool IsProcessing { get; set; } = false;
         public bool ShowRegistrationErrors { get; set; }
-        public IEnumerable<string> Errors { get; set; }
+        public IEnumerable<string> Errors { get; set; } = [];
         
         [SupplyParameterFromQuery(Name = "returnUrl")]
         public string? ReturnUrl { get; set; }
 
         [Inject]
-        public IAuthenticationService _authService { get; set; }
+        public IAuthenticationService _authService { get; set; } = default!;
 
         [Inject]
-        public NavigationManager _navigationManager { get; set; }
+        public NavigationManager _navigationManager { get; set; } = default!;
 
         [Inject]
-        public ICurrencyService _currency { get; set; }
+        public ICurrencyService _currency { get; set; } = default!;
 
         // The dialling code follows the visitor's country and the currency they chose
         protected override Task OnInitializedAsync() => _currency.InitAsync();
@@ -44,7 +44,7 @@ namespace BlazorEcommerce_Client.Pages.Authentication
             else
             {
                 //failure
-                Errors = result.Errors;
+                Errors = result.Errors ?? [];
                 ShowRegistrationErrors = true;
             }
             IsProcessing = false;

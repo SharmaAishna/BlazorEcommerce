@@ -7,10 +7,10 @@ namespace BlazorEcommerce_Client.Pages.Authentication
     public partial class RedirectToLogin
     {
         [CascadingParameter]
-        public Task<AuthenticationState> _authState { get; set; }
+        public Task<AuthenticationState> _authState { get; set; } = null!;
        
         [Inject]
-        public NavigationManager _navigationManager { get; set; }
+        public NavigationManager _navigationManager { get; set; } = default!;
         bool notAuthorized {  get; set; }=false;
         protected override async Task OnInitializedAsync()
         {

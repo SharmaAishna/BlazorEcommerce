@@ -8,7 +8,7 @@ namespace BlazorEcommerce_Client.Service
     public class CartService : ICartService
     {
         private readonly ILocalStorageService _localStorageService;
-        public event Action OnChange;
+        public event Action? OnChange;
 
         public CartService(ILocalStorageService localStorageService)
         {

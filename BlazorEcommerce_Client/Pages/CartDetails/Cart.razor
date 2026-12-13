@@ -105,7 +105,7 @@ else
     public bool IsProcessing { get; set; } = false;
 
     private List<ShoppingCart> shoppingCart = new();
-    private IEnumerable<ProductDTO> products { get; set; }
+    private IEnumerable<ProductDTO> products { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {

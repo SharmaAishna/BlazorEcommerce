@@ -9,7 +9,7 @@ namespace BlazorEcommerce_Client.Pages.Authentication
         private SignInRequestDTO signInRequestDTO = new();
         public bool IsProcessing { get; set; } = false;
         public bool ShowSignInErrors { get; set; }
-        public string Errors { get; set; }
+        public string? Errors { get; set; }
         [SupplyParameterFromQuery(Name = "returnUrl")]
         public string? ReturnUrl { get; set; }
 
@@ -18,10 +18,10 @@ namespace BlazorEcommerce_Client.Pages.Authentication
             : $"/register?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
 
         [Inject]
-        public IAuthenticationService _authService { get; set; }
+        public IAuthenticationService _authService { get; set; } = default!;
 
         [Inject]
-        public NavigationManager _navigationManager { get; set; }
+        public NavigationManager _navigationManager { get; set; } = default!;
 
         private async Task LogInUser()
         {

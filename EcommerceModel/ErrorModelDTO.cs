@@ -8,7 +8,7 @@ namespace EcommerceModel
 {
     public class ErrorModelDTO
     {
-        public string ErrorMessage { get; set; }
+        public string? ErrorMessage { get; set; }
         public int StatusCode { get; set; }
     }
 }

@@ -8,7 +8,7 @@ namespace BlazorEcommerce_Client.Service
     public class CartService : ICartService
     {
         private readonly ILocalStorageService _localStorageService;
-        public event Action OnChange;
+        public event Action? OnChange;
 
         public CartService(ILocalStorageService localStorageService)
         {
@@ -17,6 +17,11 @@ namespace BlazorEcommerce_Client.Service
         public async Task DecrementCart(ShoppingCart CartToDecrement)
         {
             var cart = await _localStorageService.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart);
+            if (cart == null)
+            {
+                //the basket is already empty
+                return;
+            }
 
             //if count is 0 or 1 then we remove the item.
             for (int i = cart.Count - 1; i >= 0; i--)

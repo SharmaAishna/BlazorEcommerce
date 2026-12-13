@@ -14,7 +14,7 @@ namespace BlazorEcommerce_Client.Service
         {
             _httpClient = httpClient;
             _configuration = configuration;
-            BaseServerUrl = _configuration.GetSection("BaseServerUrl").Value;
+            BaseServerUrl = _configuration.GetSection("BaseServerUrl").Value ?? string.Empty;
         }
         public async Task<IEnumerable<ProductDTO>> GetAll()
         {
@@ -22,7 +22,7 @@ namespace BlazorEcommerce_Client.Service
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
-                var products = JsonConvert.DeserializeObject<IEnumerable<ProductDTO>>(content);
+                var products = JsonConvert.DeserializeObject<IEnumerable<ProductDTO>>(content) ?? [];
                 foreach(var prod in products)
                 {
                     prod.ImageUrl=BaseServerUrl+prod.ImageUrl;
@@ -38,14 +38,15 @@ namespace BlazorEcommerce_Client.Service
             var content = await response.Content.ReadAsStringAsync();
             if (response.IsSuccessStatusCode)
             {
-                var product = JsonConvert.DeserializeObject<ProductDTO>(content);
+                var product = JsonConvert.DeserializeObject<ProductDTO>(content)
+                    ?? throw new InvalidOperationException("The server sent an empty answer");
                 product.ImageUrl = BaseServerUrl + product.ImageUrl;
                 return product;
             }
             else
             {
                 var errorModel = JsonConvert.DeserializeObject<ErrorModelDTO>(content);
-                throw new Exception(errorModel.ErrorMessage);
+                throw new Exception(errorModel?.ErrorMessage ?? content);
             }
 
         }

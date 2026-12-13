@@ -123,7 +123,7 @@ else
 
     private void SelectedProductPrice(MouseEventArgs e, int productPriceId)
     {
-        detailViewModel.ProductPrice = Product.ProductPrices.FirstOrDefault(u => u.Id == productPriceId);
+        detailViewModel.ProductPrice = Product.ProductPrices.FirstOrDefault(u => u.Id == productPriceId) ?? new();
         detailViewModel.SelectedProductPriceID = productPriceId;
     }
 

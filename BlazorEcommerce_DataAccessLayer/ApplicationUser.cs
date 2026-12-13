@@ -9,6 +9,6 @@ namespace BlazorEcommerce_DataAccessLayer
 {
     public class ApplicationUser: IdentityUser
     {
-        public string Name { get; set; }
+        public string Name { get; set; } = null!;
     }
 }

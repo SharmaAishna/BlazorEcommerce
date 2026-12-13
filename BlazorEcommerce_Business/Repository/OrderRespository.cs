@@ -174,8 +174,8 @@ namespace BlazorEcommerce_Business.Repository
         {
             Order order = new()
             {
-
-                OrderHeader = await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == id, ct),
+                // Null when the order does not exist: callers check OrderHeader for "not found"
+                OrderHeader = (await _db.OrderHeaders.FirstOrDefaultAsync(u => u.Id == id, ct))!,
                 OrderDetails = await _db.OrderDetails.Where(u => u.OrderHeaderId == id).ToListAsync(ct),
             };
             if (order != null)

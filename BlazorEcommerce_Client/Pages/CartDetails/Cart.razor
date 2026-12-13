@@ -105,7 +105,7 @@ else
     public bool IsProcessing { get; set; } = false;
 
     private List<ShoppingCart> shoppingCart = new();
-    private IEnumerable<ProductDTO> products { get; set; }
+    private IEnumerable<ProductDTO> products { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -120,18 +120,22 @@ else
     private async Task LoadCart()
     {
         var savedCart = await _LocalStorage.GetItemAsync<List<ShoppingCart>>(StaticDetails.ShoppingCart) ?? new();
+        var stillSold = new List<ShoppingCart>();
         foreach (var cart in savedCart)
         {
-            cart.Product = products.FirstOrDefault(u => u.Id == cart.ProductId);
-            cart.ProductPrice = cart.Product?.ProductPrices.FirstOrDefault(u => u.Id == cart.ProductPriceId);
-            if (cart.ProductPrice == null)
+            var product = products.FirstOrDefault(u => u.Id == cart.ProductId);
+            var productPrice = product?.ProductPrices.FirstOrDefault(u => u.Id == cart.ProductPriceId);
+            if (product == null || productPrice == null)
             {
                 //the shop no longer sells this product or size, so take it out of the basket
                 await _cartService.DecrementCart(new() { ProductId = cart.ProductId, ProductPriceId = cart.ProductPriceId, Count = 0 });
                 continue;
             }
+            cart.Product = product;
+            cart.ProductPrice = productPrice;
+            stillSold.Add(cart);
         }
-        shoppingCart = savedCart.Where(u => u.ProductPrice != null).ToList();
+        shoppingCart = stillSold;
     }
     private async Task Increment(int ProductId, int ProductPriceId, int Count)
     {

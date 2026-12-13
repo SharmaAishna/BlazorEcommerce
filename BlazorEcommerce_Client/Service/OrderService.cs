@@ -16,7 +16,7 @@ namespace BlazorEcommerce_Client.Service
         {
             _httpClient = httpClient;
             _configuration = configuration;
-            BaseServerUrl = _configuration.GetSection("BaseServerUrl").Value;
+            BaseServerUrl = _configuration.GetSection("BaseServerUrl").Value ?? string.Empty;
         }
 
         public async Task<OrderDTO> Create(StripePaymentDTO paymentDTO)
@@ -27,7 +27,8 @@ namespace BlazorEcommerce_Client.Service
             string responseResult = response.Content.ReadAsStringAsync().Result;
             if (response.IsSuccessStatusCode)
             {
-                var result = JsonConvert.DeserializeObject<OrderDTO>(responseResult);
+                var result = JsonConvert.DeserializeObject<OrderDTO>(responseResult)
+                    ?? throw new InvalidOperationException("The server sent an empty answer");
                 return result;
             }
             throw new Exception(ApiError.Message(response.StatusCode, responseResult));
@@ -39,7 +40,7 @@ namespace BlazorEcommerce_Client.Service
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
-                var orders = JsonConvert.DeserializeObject<IEnumerable<OrderDTO>>(content);
+                var orders = JsonConvert.DeserializeObject<IEnumerable<OrderDTO>>(content) ?? [];
 
                 return orders;
             }
@@ -52,14 +53,15 @@ namespace BlazorEcommerce_Client.Service
             var content = await response.Content.ReadAsStringAsync();
             if (response.IsSuccessStatusCode)
             {
-                var order = JsonConvert.DeserializeObject<OrderDTO>(content);
+                var order = JsonConvert.DeserializeObject<OrderDTO>(content)
+                    ?? throw new InvalidOperationException("The server sent an empty answer");
 
                 return order;
             }
             else
             {
                 var errorModel = JsonConvert.DeserializeObject<ErrorModelDTO>(content);
-                throw new Exception($"Error: {errorModel.ErrorMessage}");
+                throw new Exception($"Error: {errorModel?.ErrorMessage ?? content}");
             }
 
         }
@@ -72,7 +74,8 @@ namespace BlazorEcommerce_Client.Service
             string responseResult = response.Content.ReadAsStringAsync().Result;
             if (response.IsSuccessStatusCode)
             {
-                var result = JsonConvert.DeserializeObject<OrderHeaderDTO>(responseResult);
+                var result = JsonConvert.DeserializeObject<OrderHeaderDTO>(responseResult)
+                    ?? throw new InvalidOperationException("The server sent an empty answer");
                 return result;
             }
             throw new Exception(ApiError.Message(response.StatusCode, responseResult));
